@@ -1,20 +1,14 @@
 import { motion } from "framer-motion";
 import { photos, src, srcSet, type PhotoKey } from "../landing/photos";
+import { Logo } from "../../components/brand/Logo";
 
-export const LeafMark = ({ className = "w-8 h-8" }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-    <rect width="64" height="64" rx="18" fill="#0d3b2c" />
-    <path d="M14 50C14 28 28 14 50 14c0 22-14 36-36 36Z" fill="#f5c431" />
-    <path d="M18 46 40 24" stroke="#0d3b2c" strokeWidth="3.5" strokeLinecap="round" />
-  </svg>
-);
+export { LogoMark as LeafMark } from "../../components/brand/Logo";
 
 /** Small brand row shown above auth forms on phones and tablets. */
 export function AuthBrand({ className = "" }: { className?: string }) {
   return (
-    <div className={`lg:hidden flex items-center gap-2 mb-8 ${className}`}>
-      <LeafMark />
-      <span className="text-2xl text-gray-900" style={{ fontFamily: "var(--font-display)" }}>EcoAlly</span>
+    <div className={`lg:hidden flex items-center mb-8 ${className}`}>
+      <Logo markClassName="w-10 h-10" textClassName="text-[1.7rem]" />
     </div>
   );
 }
@@ -32,9 +26,8 @@ export function AuthAside({ title, text, photo, alt, chips = [] }: AuthAsideProp
   const p = photos[photo];
   return (
     <aside className="hidden lg:flex flex-col w-[44%] max-w-[44rem] relative overflow-hidden bg-[var(--canopy)] text-white p-10 xl:p-14 sticky top-0 h-screen">
-      <div className="relative z-10 flex items-center gap-3">
-        <LeafMark className="w-10 h-10" />
-        <span className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>EcoAlly</span>
+      <div className="relative z-10">
+        <Logo variant="light" markClassName="w-11 h-11" textClassName="text-[1.8rem]" />
       </div>
 
       <motion.figure

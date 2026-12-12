@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LeafMark } from "../auth/AuthAside";
+import { Logo } from "../../components/brand/Logo";
 import { Bell, Menu, X, ChevronDown, Users, BarChart3, Trophy, FileText, Settings, Brain, ClipboardCheck } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -61,8 +61,8 @@ export const TeacherWebHeader: React.FC<TeacherWebHeaderProps> = ({
                     className="flex items-center gap-2 cursor-pointer"
                     onClick={() => setActiveSection("overview")}
                 >
-                    <LeafMark className="w-9 h-9" />
-                    <span className="text-xl text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly <span className="text-[var(--fern)]">Teacher</span></span>
+                    <Logo markClassName="w-9 h-9" textClassName="text-[1.4rem]" />
+                    <span className="ml-1 rounded-full bg-[var(--forest-50)] text-[var(--forest-700)] px-2.5 py-1 text-xs font-semibold">Teacher</span>
                 </div>
 
                 {/* RIGHT: Class Selector, Bell, Avatar, Mobile Menu */}

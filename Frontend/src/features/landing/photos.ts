@@ -138,5 +138,7 @@ export const photos = {
   }
 } as const;
 export type PhotoKey = keyof typeof photos;
-export const src = (k: PhotoKey, w: 800 | 1600 = 1600) => `/images/${k}-${w}.webp`;
-export const srcSet = (k: PhotoKey) => `/images/${k}-800.webp 800w, /images/${k}-1600.webp 1600w`;
+// Respect Vite's base path, so photos still load when the site is served from a sub-folder.
+const BASE = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+export const src = (k: PhotoKey, w: 800 | 1600 = 1600) => `${BASE}images/${k}-${w}.webp`;
+export const srcSet = (k: PhotoKey) => `${BASE}images/${k}-800.webp 800w, ${BASE}images/${k}-1600.webp 1600w`;

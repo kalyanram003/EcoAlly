@@ -19,6 +19,10 @@
 .eco *::after { box-sizing: border-box; }
 
 .eco img { display: block; max-width: 100%; }
+/* Photos fade in once loaded; their frame colour shows while they load */
+.eco img[data-photo] { opacity: 0; transition: opacity .7s var(--ease-out); }
+.eco img[data-photo][data-loaded="true"] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .eco img[data-photo] { transition: none; } }
 
 .eco-wrap { width: min(100% - 2 * var(--gutter), var(--max)); margin-inline: auto; }
 
@@ -67,10 +71,6 @@
 .eco-btn--dark:hover { background: var(--canopy-2); }
 .eco-btn--sm { min-height: 2.6rem; padding: .6rem 1.15rem; font-size: .95rem; }
 
-.eco-play {
-  display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
-  background: var(--canopy); color: var(--sun);
-}
 
 /* ==========================================================================
    Intro: leaf logo, then a ring opens out of it (transform only)
@@ -131,7 +131,10 @@ html.intro .eco-intro {
   background: none; border: 0; padding: .3rem; cursor: pointer; color: var(--ink);
   font: 780 1.35rem/1 var(--font-display); font-stretch: 85%; letter-spacing: -0.02em;
 }
-.eco-brand svg { width: 2rem; height: 2rem; }
+.eco-brand svg { width: 2.35rem; height: 2.35rem; flex: none; }
+.eco-brand__ally { color: var(--fern); }
+.eco-brand--light { color: #fff; }
+.eco-brand--light .eco-brand__ally { color: var(--sun); }
 .eco-nav__links { display: none; margin-inline: auto; gap: .2rem; position: relative; }
 .eco-nav__actions { display: none; align-items: center; gap: .4rem; }
 
@@ -185,6 +188,7 @@ html.intro .eco-intro {
 .eco-menu__inner { display: flex; flex-direction: column; height: 100%; padding: 1.25rem var(--gutter) 2rem; }
 .eco-menu__top { display: flex; align-items: center; justify-content: space-between; }
 .eco-menu__top .eco-brand { color: #fff; }
+.eco-menu__top .eco-brand .eco-brand__ally { color: var(--sun); }
 .eco-menu__close { width: 3rem; height: 3rem; border-radius: 50%; border: 0; background: var(--sun); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .eco-menu nav { display: flex; flex-direction: column; margin-top: 3rem; }
 .eco-menu nav button {
@@ -486,6 +490,9 @@ html.intro .eco-intro {
 .eco-tile { flex: 0 0 auto; margin: 0; scroll-snap-align: center; }
 .eco-tile figure { margin: 0; }
 .eco-tile img { height: clamp(12rem, 24vw, 20rem); width: auto; object-fit: cover; background: #b8c3a8; }
+.eco-tile img[data-photo] { opacity: 1; background: linear-gradient(110deg, #b8c3a8 30%, #cdd6bf 50%, #b8c3a8 70%) 0 0 / 250% 100%; animation: eco-shimmer 1.4s linear infinite; }
+.eco-tile img[data-loaded="true"] { animation: none; background: #b8c3a8; }
+@keyframes eco-shimmer { to { background-position: -150% 0; } }
 .eco-tile figcaption { font-size: .9rem; font-weight: 560; color: var(--ink-2); margin-top: .6rem; max-width: 18rem; }
 .eco-tile[data-shape="leaf"] img { aspect-ratio: 4/5; border-radius: var(--leaf); }
 .eco-tile[data-shape="circle"] img { aspect-ratio: 1; border-radius: 50%; }
@@ -551,8 +558,6 @@ html.intro .eco-intro {
 .eco-dialog::backdrop { background: rgba(10, 34, 25, .72); backdrop-filter: blur(4px); }
 .eco-dialog[open] { animation: eco-pop .45s var(--ease-out); }
 @keyframes eco-pop { from { opacity: 0; transform: translateY(20px) scale(.97); } }
-.eco-dialog--video { background: #000; overflow: hidden; }
-.eco-dialog--video video { display: block; width: 100%; max-height: 80dvh; }
 .eco-dialog__close {
   position: absolute; top: .75rem; right: .75rem; z-index: 2; width: 2.75rem; height: 2.75rem; border-radius: 50%;
   border: 0; background: var(--sun); color: var(--ink); display: grid; place-items: center; cursor: pointer;

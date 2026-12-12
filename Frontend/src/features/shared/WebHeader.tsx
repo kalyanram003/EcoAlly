@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Flame, Coins, Bell, Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { LeafMark } from "../auth/AuthAside";
+import { Logo } from "../../components/brand/Logo";
 
 interface WebHeaderProps {
     activeTab: string;
@@ -61,8 +61,7 @@ export const WebHeader: React.FC<WebHeaderProps> = ({
                         onClick={() => setActiveTab("home")}
                         aria-label="EcoAlly home"
                     >
-                        <LeafMark className="w-9 h-9" />
-                        <span className="text-xl text-gray-900" style={{ fontFamily: "var(--font-display)" }}>EcoAlly</span>
+                        <Logo markClassName="w-9 h-9" textClassName="text-[1.4rem]" />
                     </button>
 
                     <AnimatePresence mode="wait">

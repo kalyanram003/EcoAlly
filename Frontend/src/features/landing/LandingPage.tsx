@@ -3,7 +3,8 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
-import { Menu, Play, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { LogoMark } from "../../components/brand/Logo";
 import { photos, src, srcSet, type PhotoKey } from "./photos";
 import "./landing.css";
 
@@ -109,14 +110,6 @@ const LICENCE_URL: Record<string, string> = {
 
 /* ---------- Small pieces ---------- */
 
-const LeafMark = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-    <rect width="64" height="64" rx="18" fill="#0d3b2c" />
-    <path d="M14 50C14 28 28 14 50 14c0 22-14 36-36 36Z" fill="#f5c431" />
-    <path d="M18 46 40 24" stroke="#0d3b2c" strokeWidth="3.5" strokeLinecap="round" />
-  </svg>
-);
-
 function Photo({ k, sizes, eager, className }: { k: PhotoKey; sizes: string; eager?: boolean; className?: string }) {
   const p = photos[k];
   return (
@@ -130,6 +123,9 @@ function Photo({ k, sizes, eager, className }: { k: PhotoKey; sizes: string; eag
       alt={ALT[k]}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
+      data-photo={eager ? undefined : ""}
+      onLoad={(e) => { e.currentTarget.dataset.loaded = "true"; }}
+      onError={(e) => { e.currentTarget.dataset.loaded = "true"; }}
       {...(eager ? { fetchpriority: "high" } : {})}
     />
   );
@@ -172,7 +168,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
   const root = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const menuRef = useRef<HTMLDialogElement>(null);
-  const demoRef = useRef<HTMLDialogElement>(null);
   const creditsRef = useRef<HTMLDialogElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [barHidden, setBarHidden] = useState(false);
@@ -195,11 +190,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
     if (!d) return;
     lenisRef.current?.stop();
     d.showModal();
-  };
-
-  const openDemo = () => {
-    openDialog(demoRef.current);
-    demoRef.current?.querySelector("video")?.play().catch(() => {});
   };
 
   const openMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -231,13 +221,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
     };
   }, []);
 
+  /* Photos: load the below-the-fold ones while idle, so moving photos never arrive empty */
+  useLayoutEffect(() => {
+    const el = root.current!;
+    el.querySelectorAll<HTMLImageElement>("img[data-photo]").forEach((img) => {
+      if (img.complete && img.naturalWidth > 0) img.dataset.loaded = "true";
+    });
+    let idleId = 0;
+    const warm = () => {
+      const run = () =>
+        el.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => { img.loading = "eager"; });
+      idleId = "requestIdleCallback" in window
+        ? (window as any).requestIdleCallback(run, { timeout: 2500 })
+        : window.setTimeout(run, 800);
+    };
+    if (document.readyState === "complete") warm();
+    else window.addEventListener("load", warm, { once: true });
+    return () => {
+      window.removeEventListener("load", warm);
+      if ("cancelIdleCallback" in window) (window as any).cancelIdleCallback(idleId);
+      clearTimeout(idleId);
+    };
+  }, []);
+
   /* Dialogs: resume smooth scroll when any closes */
   useLayoutEffect(() => {
-    const ds = [menuRef.current, demoRef.current, creditsRef.current];
+    const ds = [menuRef.current, creditsRef.current];
     const onClose = () => {
       lenisRef.current?.start();
-      const v = demoRef.current?.querySelector("video");
-      if (v) v.pause();
     };
     ds.forEach((d) => d?.addEventListener("close", onClose));
     return () => ds.forEach((d) => d?.removeEventListener("close", onClose));
@@ -494,7 +505,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
     <div className="eco" ref={root}>
       <div className="eco-intro" aria-hidden="true">
         <div className="eco-intro__ring" />
-        <LeafMark className="eco-intro__logo" />
+        <LogoMark className="eco-intro__logo" variant="light" />
       </div>
 
       <a className="eco-skip" href="#main">Skip to content</a>
@@ -504,8 +515,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
       <header className="eco-nav" data-scrolled={scrolled}>
         <div className="eco-nav__bar">
           <button type="button" className="eco-brand" onClick={() => go("top")} aria-label="EcoAlly, back to top">
-            <LeafMark />
-            <span>EcoAlly</span>
+            <LogoMark />
+            <span>Eco<span className="eco-brand__ally">Ally</span></span>
           </button>
           <nav className="eco-nav__links" aria-label="Page sections">
             <RollLink label="Features" onClick={() => go("features")} />
@@ -525,7 +536,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
       <dialog className="eco-menu" ref={menuRef} aria-label="Menu">
         <div className="eco-menu__inner">
           <div className="eco-menu__top">
-            <span className="eco-brand"><LeafMark /><span>EcoAlly</span></span>
+            <span className="eco-brand eco-brand--light"><LogoMark variant="light" /><span>Eco<span className="eco-brand__ally">Ally</span></span></span>
             <button type="button" className="eco-menu__close" onClick={() => menuRef.current?.close()} aria-label="Close menu">
               <X size={20} />
             </button>
@@ -556,10 +567,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
               </p>
               <div className="eco-hero__actions eco-rise" style={{ ["--i" as any]: 2 }}>
                 <button type="button" className="eco-btn" onClick={leave(onGetStarted)}>Start learning</button>
-                <button type="button" className="eco-btn eco-btn--ghost" onClick={openDemo}>
-                  <span className="eco-play" aria-hidden="true"><Play size={13} fill="currentColor" /></span>
-                  Watch the demo
-                </button>
+                <button type="button" className="eco-btn eco-btn--ghost" onClick={() => go("features")}>See what it does</button>
               </div>
               <ul className="eco-hero__facts eco-rise" style={{ ["--i" as any]: 3 }} aria-label="What students get">
                 <li>Eco-points</li>
@@ -763,7 +771,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
         <div className="eco-wrap">
           <div className="eco-foot__grid">
             <div>
-              <span className="eco-brand"><LeafMark /><span>EcoAlly</span></span>
+              <span className="eco-brand eco-brand--light"><LogoMark variant="light" /><span>Eco<span className="eco-brand__ally">Ally</span></span></span>
               <p style={{ marginTop: "1rem", maxWidth: "22rem", lineHeight: 1.55 }}>
                 Environmental learning for schools: quizzes, real-world challenges and rewards, with a dashboard for teachers.
               </p>
@@ -786,7 +794,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
             <div>
               <h3>About</h3>
               <ul>
-                <li><button type="button" className="eco-link" onClick={openDemo}>Watch the demo</button></li>
                 <li><button type="button" className="eco-link" onClick={() => openDialog(creditsRef.current)}>Photo credits</button></li>
                 <li><a href="https://github.com/kalyanram003/EcoAlly" target="_blank" rel="noreferrer">Source code on GitHub</a></li>
               </ul>
@@ -802,12 +809,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin 
         <button type="button" className="eco-btn eco-btn--ghost eco-btn--light" onClick={leave(onLogin)}>Sign in</button>
       </div>
 
-      <dialog className="eco-dialog eco-dialog--video" ref={demoRef} aria-label="EcoAlly demo video">
-        <button type="button" className="eco-dialog__close" onClick={() => demoRef.current?.close()} aria-label="Close the demo">
-          <X size={20} />
-        </button>
-        <video src="/demo.mp4" controls preload="none" playsInline />
-      </dialog>
 
       <dialog className="eco-dialog" ref={creditsRef} aria-labelledby="credits-title">
         <button type="button" className="eco-dialog__close" onClick={() => creditsRef.current?.close()} aria-label="Close photo credits">
