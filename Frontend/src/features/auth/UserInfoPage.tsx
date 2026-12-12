@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Select } from "../../components/ui/select";
+import { AuthAside, AuthBrand } from "./AuthAside";
 
 interface UserInfoData {
   // Personal Info
@@ -890,67 +891,11 @@ export function UserInfoPage({ initialData, onComplete, onBack }: UserInfoPagePr
 
   return (
     <div className="min-h-screen flex">
-      {/* ── LEFT BRAND PANEL ── desktop only */}
-      <div className="hidden lg:flex flex-col justify-between w-[44%] bg-gradient-to-br from-[var(--forest-700)] to-[var(--forest-600)] relative overflow-hidden p-10 xl:p-14">
-        <div className="absolute inset-0 opacity-[0.08]" style={{
-          backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
-          backgroundSize: '28px 28px'
-        }} />
-        <div className="absolute top-[-80px] right-[-80px] w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-[-60px] left-[-40px] w-48 h-48 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Geometric frame decorations */}
-        <div className="absolute bottom-16 right-10 w-32 h-32 border border-white/15 pointer-events-none" />
-        <div className="absolute bottom-12 right-14 w-32 h-32 border border-white/10 pointer-events-none" />
-
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="bg-white/20 rounded-full p-2 backdrop-blur-sm">
-            <Leaf className="w-6 h-6 text-white" />
-          </div>
-          <span className="text-2xl font-bold text-white tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly</span>
-        </div>
-
-        <div className="relative z-10">
-          <h2 className="text-4xl xl:text-5xl font-bold text-white mb-5 leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-            Almost there!
-          </h2>
-          <p className="text-[var(--forest-100)] text-lg leading-relaxed mb-10">
-            Just a few more details to personalize your EcoAlly experience.
-          </p>
-          <div className="space-y-3">
-            {[
-              { step: '01', label: 'Create Account', done: true },
-              { step: '02', label: 'Personal Info', done: false, current: true },
-              { step: '03', label: 'Start Learning', done: false },
-            ].map(s => (
-              <div key={s.step} className={`flex items-center gap-3 ${s.done ? 'opacity-60' : ''}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${s.done ? 'bg-white/30 text-white' :
-                    s.current ? 'bg-white text-[var(--forest-700)]' :
-                      'bg-white/10 text-white/50 border border-white/20'
-                  }`}>
-                  {s.done ? '✓' : s.step}
-                </div>
-                <span className={`text-sm font-medium ${s.current ? 'text-white' : 'text-[var(--forest-100)]/70'}`}>
-                  {s.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative z-10 text-[var(--forest-100)]/60 text-sm">
-          &copy; 2025 EcoAlly. Making the planet greener.
-        </div>
-      </div>
+      <AuthAside title="Almost there. Tell us about you." text={"A few details help your teacher find you and put you in the right class."} photo="ranger" alt="Children looking closely at a leaf with a park ranger" chips={[]} />
 
       {/* ── RIGHT FORM PANEL ── */}
       <div className="flex-1 flex flex-col items-center justify-center bg-[var(--bg-base)] px-6 py-12 lg:px-12 xl:px-16 overflow-y-auto">
-        <div className="lg:hidden flex items-center gap-2 mb-8">
-          <div className="bg-[var(--forest-600)] rounded-full p-1.5">
-            <Leaf className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly</span>
-        </div>
+        <AuthBrand />
 
         <div className="w-full max-w-md mx-auto bg-white rounded-2xl shadow-lg p-6">
           {/* Header */}

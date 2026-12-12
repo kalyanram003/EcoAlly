@@ -1,146 +1,332 @@
-:root {
-  --forest-900: #1a2e1a;   
-  --forest-700: #2d4a2d;   
-  --forest-600: #3d6b3d;   
-  --forest-500: #4e8c4e;   
-  --forest-400: #6aaa6a;   
-  --forest-100: #e8f0e8;   
-  --forest-50:  #f2f7f2;   
-
-  --sage-600:   #7a9e7a;   
-  --sage-300:   #b5cdb5;   
-  --sage-100:   #deeade;   
-  --sage-50:    #f4f8f4;  
-
-  --stone-900:  #2c2416;   
-  --stone-700:  #5c4a2a;   
-  --stone-400:  #a08060;   
-  --stone-200:  #e8d8c0;   
-  --stone-100:  #f5ede0;   
-  --stone-50:   #faf7f2;   
-  --moss-500:   #8a9e2a;   
-  --moss-100:   #f0f5d0;   
-
-  --bg-base:       #f8faf8;    
-  --bg-card:       #ffffff;    
-  --bg-muted:      var(--sage-50);
-  --border:        var(--sage-300);   
-  --border-light:  #eef3ee;
-
-  --text-primary:   var(--stone-900);
-  --text-secondary: var(--sage-600);
-  --text-muted:     #9aaa9a;
-
-  --shadow-xs: 0 1px 2px rgba(45,74,45,.04);
-  --shadow-sm: 0 2px 8px rgba(45,74,45,.06);
-  --shadow-md: 0 4px 24px rgba(45,74,45,.08);
-  --shadow-lg: 0 8px 40px rgba(45,74,45,.12);
-
-  --header-height: 64px;
-  --sidebar-width: 248px;
-
-  --font-display: 'DM Serif Display', 'Playfair Display', Georgia, serif;
-  --font-body:    'DM Sans', 'Inter', system-ui, sans-serif;
-
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.gradient-text {
-  background: linear-gradient(135deg, #16a34a 0%, #0d9488 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.sidebar-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
-.sidebar-scroll::-webkit-scrollbar { width: 4px; }
-.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
-.sidebar-scroll::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 999px;
-}
+/*
+  EcoAlly design system
+  ---------------------
+  The palette is taken from one subject: a seedling growing.
+    paper   #F3F5EC  lichen-grey paper; the light page colour (cool, not cream)
+    ink     #13221A  humus; the colour of soil, used for text
+    canopy  #0D3B2C  a forest in shade; the dark "field" for contrast sections
+    fern    #2E7D4F  a healthy leaf; the brand colour (links, active states)
+    sun     #F5C431  sunlight and solar power; the main button colour
+    river   #2C6E8F  clean water; quizzes and secondary information
+    monarch #E2672E  the monarch butterfly; streaks and small warm accents only
+  Type: Bricolage Grotesque (variable: weight, width, optical size), one family.
+  Shape: the leaf, a frame with two large opposite corners and two small ones.
+*/
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Named palette */
+  --paper:   #f3f5ec;
+  --paper-2: #e9eddf;
+  --ink:     #13221a;
+  --ink-2:   #3d4a40;
+  --canopy:  #0d3b2c;
+  --canopy-2:#0a2c21;
+  --fern:    #2e7d4f;
+  --sun:     #f5c431;
+  --sun-2:   #ffd65a;
+  --river:   #2c6e8f;
+  --monarch: #e2672e;
+
+  /* Legacy names used across the app, re-pointed at the new palette */
+  --forest-900: #0d3b2c;
+  --forest-700: #1f5e3b;
+  --forest-600: #2e7d4f;
+  --forest-500: #3c9160;
+  --forest-400: #5daf7a;
+  --forest-100: #d9eedd;
+  --forest-50:  #eef6ef;
+
+  --sage-600:   #5d6b5a;
+  --sage-300:   #cfd8c6;
+  --sage-100:   #e3e9da;
+  --sage-50:    #f6f8f2;
+
+  --stone-900:  #13221a;
+  --stone-700:  #3d4a40;
+  --stone-400:  #8f7a3a;
+  --stone-200:  #ece2bd;
+  --stone-100:  #fbf3d2;
+  --stone-50:   #fdf9ea;
+  --moss-500:   #7c8f1f;
+  --moss-100:   #eef3cf;
+  --bark-800:   #3b2f22;
+  --bark-100:   #f1ebe1;
+
+  --bg-base:       var(--paper);
+  --bg-card:       #ffffff;
+  --bg-muted:      var(--sage-50);
+  --border-light:  #e6ebdf;
+
+  --text-primary:   var(--ink);
+  --text-secondary: var(--sage-600);
+  --text-muted:     #7c8878;
+
+  --shadow-xs: 0 1px 2px rgba(13, 59, 44, .05);
+  --shadow-sm: 0 2px 10px rgba(13, 59, 44, .07);
+  --shadow-md: 0 8px 28px -6px rgba(13, 59, 44, .14);
+  --shadow-lg: 0 24px 60px -18px rgba(13, 59, 44, .30);
+
+  --header-height: 64px;
+  --sidebar-width: 252px;
+
+  --font-display: 'Bricolage Grotesque Variable', 'Arial Narrow', system-ui, sans-serif;
+  --font-body:    'Bricolage Grotesque Variable', system-ui, sans-serif;
+
+  /* Shape: a radius hierarchy, plus the leaf */
+  --r-control: 12px;
+  --r-card: 22px;
+  --leaf: 2.25rem 0.6rem;           /* small leaf: cards, chips with weight */
+  --leaf-lg: clamp(3rem, 9vw, 9rem) 1rem; /* big leaf: photo frames */
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gradient-text {
+  color: var(--fern);
+}
+
+/* Utility: leaf shape, available everywhere in the app */
+.leaf { border-radius: var(--leaf); }
+.leaf-lg { border-radius: var(--leaf-lg); }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sage-300) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar { width: 4px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: var(--sage-300);
+  border-radius: 999px;
+}
+
+:root {
   --font-size: 16px;
-  --background: #ffffff;
-  --foreground: oklch(0.145 0 0);
+  --background: var(--paper);
+  --foreground: var(--ink);
   --card: #ffffff;
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #030213;
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.95 0.0058 264.53);
-  --secondary-foreground: #030213;
-  --muted: #ececf0;
-  --muted-foreground: #717182;
-  --accent: #e9ebef;
-  --accent-foreground: #030213;
-  --destructive: #d4183d;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: #1f5e3b;
+  --primary-foreground: #ffffff;
+  --secondary: #e9eddf;
+  --secondary-foreground: var(--ink);
+  --muted: #edf0e6;
+  --muted-foreground: #5d6b5a;
+  --accent: #e3efe2;
+  --accent-foreground: var(--canopy);
+  --destructive: #c8322b;
   --destructive-foreground: #ffffff;
-  --border: rgba(0, 0, 0, 0.1);
-  --input: transparent;
-  --input-background: #f3f3f5;
-  --switch-background: #cbced4;
-  --font-weight-medium: 500;
+  --border: var(--sage-300);
+  --input: var(--sage-300);
+  --input-background: #f6f8f2;
+  --switch-background: #c6cfbd;
+  --font-weight-medium: 560;
   --font-weight-normal: 400;
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: #030213;
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --ring: #2e7d4f;
+  --chart-1: #2e7d4f;
+  --chart-2: #2c6e8f;
+  --chart-3: #f5c431;
+  --chart-4: #e2672e;
+  --chart-5: #5daf7a;
+  --radius: 0.85rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--canopy);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--forest-50);
+  --sidebar-accent-foreground: var(--canopy);
+  --sidebar-border: var(--border-light);
+  --sidebar-ring: var(--fern);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --background: #0a2219;
+  --foreground: #eef3ea;
+  --card: #0d2b20;
+  --card-foreground: #eef3ea;
+  --popover: #0d2b20;
+  --popover-foreground: #eef3ea;
+  --primary: #f5c431;
+  --primary-foreground: #13221a;
+  --secondary: #163a2c;
+  --secondary-foreground: #eef3ea;
+  --muted: #163a2c;
+  --muted-foreground: #a9b8a6;
+  --accent: #163a2c;
+  --accent-foreground: #eef3ea;
+  --destructive: #e0574f;
+  --destructive-foreground: #ffffff;
+  --border: #22493a;
+  --input: #22493a;
+  --ring: #5daf7a;
+  --sidebar: #0d2b20;
+  --sidebar-foreground: #eef3ea;
+  --sidebar-primary: #f5c431;
+  --sidebar-primary-foreground: #13221a;
+  --sidebar-accent: #163a2c;
+  --sidebar-accent-foreground: #eef3ea;
+  --sidebar-border: #22493a;
+  --sidebar-ring: #5daf7a;
+}
+
+/*
+  Tailwind palette remap. The app's feature screens use stock Tailwind colour
+  classes (gray, green, blue, purple ...). Re-pointing those scales at the
+  EcoAlly palette re-themes every screen without rewriting them.
+*/
+@theme {
+  --color-gray-50: #f6f8f3;
+  --color-gray-100: #edf0e8;
+  --color-gray-200: #dde3d6;
+  --color-gray-300: #c3ccbb;
+  --color-gray-400: #8e9a88;
+  --color-gray-500: #64715e;
+  --color-gray-600: #4b5747;
+  --color-gray-700: #364034;
+  --color-gray-800: #232c22;
+  --color-gray-900: #13221a;
+  --color-gray-950: #0b130e;
+
+  --color-slate-50: #f6f8f3;
+  --color-slate-100: #edf0e8;
+  --color-slate-200: #dde3d6;
+  --color-slate-300: #c3ccbb;
+  --color-slate-400: #8e9a88;
+  --color-slate-500: #64715e;
+  --color-slate-600: #4b5747;
+  --color-slate-700: #364034;
+  --color-slate-800: #232c22;
+  --color-slate-900: #13221a;
+
+  --color-green-50: #eef6ef;
+  --color-green-100: #d9eedd;
+  --color-green-200: #b2dbbb;
+  --color-green-300: #82c094;
+  --color-green-400: #5daf7a;
+  --color-green-500: #3c9160;
+  --color-green-600: #2e7d4f;
+  --color-green-700: #1f5e3b;
+  --color-green-800: #164a2e;
+  --color-green-900: #0d3b2c;
+
+  --color-emerald-50: #eef6ef;
+  --color-emerald-100: #d9eedd;
+  --color-emerald-200: #b2dbbb;
+  --color-emerald-300: #82c094;
+  --color-emerald-400: #5daf7a;
+  --color-emerald-500: #3c9160;
+  --color-emerald-600: #2e7d4f;
+  --color-emerald-700: #1f5e3b;
+  --color-emerald-800: #164a2e;
+  --color-emerald-900: #0d3b2c;
+
+  --color-teal-50: #eef6ef;
+  --color-teal-100: #d9eedd;
+  --color-teal-500: #3c9160;
+  --color-teal-600: #2e7d4f;
+  --color-teal-700: #1f5e3b;
+
+  --color-blue-50: #eef5f8;
+  --color-blue-100: #d5e8f0;
+  --color-blue-200: #aacfe0;
+  --color-blue-300: #79b1cb;
+  --color-blue-400: #4a90b0;
+  --color-blue-500: #2c6e8f;
+  --color-blue-600: #245c78;
+  --color-blue-700: #1d4a61;
+  --color-blue-800: #163a4c;
+  --color-blue-900: #10293a;
+
+  --color-sky-50: #eef5f8;
+  --color-sky-100: #d5e8f0;
+  --color-sky-500: #2c6e8f;
+  --color-sky-600: #245c78;
+
+  --color-purple-50: #eef5f8;
+  --color-purple-100: #d5e8f0;
+  --color-purple-200: #aacfe0;
+  --color-purple-300: #79b1cb;
+  --color-purple-400: #4a90b0;
+  --color-purple-500: #2c6e8f;
+  --color-purple-600: #245c78;
+  --color-purple-700: #1d4a61;
+  --color-purple-800: #163a4c;
+  --color-purple-900: #10293a;
+
+  --color-indigo-50: #eef5f8;
+  --color-indigo-100: #d5e8f0;
+  --color-indigo-500: #2c6e8f;
+  --color-indigo-600: #245c78;
+  --color-indigo-700: #1d4a61;
+
+  --color-violet-50: #eef5f8;
+  --color-violet-100: #d5e8f0;
+  --color-violet-500: #2c6e8f;
+  --color-violet-600: #245c78;
+
+  --color-pink-50: #fdf2ec;
+  --color-pink-100: #fbe1d3;
+  --color-pink-500: #e2672e;
+  --color-pink-600: #c2501e;
+
+  --color-yellow-50: #fef9e6;
+  --color-yellow-100: #fdf0c2;
+  --color-yellow-200: #fbe28a;
+  --color-yellow-300: #f8d355;
+  --color-yellow-400: #f5c431;
+  --color-yellow-500: #e0ac12;
+  --color-yellow-600: #b9880b;
+  --color-yellow-700: #8f660d;
+  --color-yellow-800: #6e4f12;
+  --color-yellow-900: #533c12;
+
+  --color-amber-50: #fef9e6;
+  --color-amber-100: #fdf0c2;
+  --color-amber-200: #fbe28a;
+  --color-amber-300: #f8d355;
+  --color-amber-400: #f5c431;
+  --color-amber-500: #e0ac12;
+  --color-amber-600: #b9880b;
+  --color-amber-700: #8f660d;
+  --color-amber-800: #6e4f12;
+
+  --color-orange-50: #fdf2ec;
+  --color-orange-100: #fbe1d3;
+  --color-orange-200: #f6c0a4;
+  --color-orange-300: #f09b6f;
+  --color-orange-400: #e97e48;
+  --color-orange-500: #e2672e;
+  --color-orange-600: #c2501e;
+  --color-orange-700: #9c3f1a;
+  --color-orange-800: #7a331a;
+
+  --color-cyan-50: #eef5f8;
+  --color-cyan-100: #d5e8f0;
+  --color-cyan-500: #2c6e8f;
+  --color-cyan-600: #245c78;
+  --color-rose-50: #fdf2ec;
+  --color-rose-100: #fbe1d3;
+  --color-rose-500: #e2672e;
+  --color-rose-600: #c2501e;
+  --color-lime-50: #f3f7e3;
+  --color-lime-100: #e6efc4;
+  --color-lime-500: #7c8f1f;
+  --color-lime-600: #66761a;
+
+  --font-sans: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 }
 
 @theme inline {
@@ -189,9 +375,34 @@
     @apply border-border outline-ring/50;
   }
 
+  html {
+    font-size: var(--font-size);
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3 {
+    overflow-wrap: normal;
+    hyphens: none;
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: var(--sun);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--fern);
+    outline-offset: 2px;
   }
 }
 
@@ -202,32 +413,32 @@
   :where(:not(:has([class*=" text-"]), :not(:has([class^="text-"])))) {
     h1 {
       font-size: var(--text-2xl);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
+      font-weight: 700;
+      line-height: 1.2;
     }
 
     h2 {
       font-size: var(--text-xl);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
+      font-weight: 650;
+      line-height: 1.25;
     }
 
     h3 {
       font-size: var(--text-lg);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
+      font-weight: 620;
+      line-height: 1.3;
     }
 
     h4 {
       font-size: var(--text-base);
-      font-weight: var(--font-weight-medium);
-      line-height: 1.5;
+      font-weight: 600;
+      line-height: 1.4;
     }
 
     p {
       font-size: var(--text-base);
       font-weight: var(--font-weight-normal);
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     label {
@@ -250,11 +461,18 @@
   }
 }
 
-html {
-  font-size: var(--font-size);
+/* In-app: headings that opt into the display face get the condensed, heavy cut */
+[style*="--font-display"] {
+  font-weight: 760;
+  font-stretch: 88%;
+  letter-spacing: -0.02em;
 }
 
-:root {
-  --border: var(--sage-300) !important;
-  --bg-base: #f8faf8 !important;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

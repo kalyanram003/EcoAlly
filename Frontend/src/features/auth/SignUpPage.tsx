@@ -3,6 +3,7 @@ import { Mail, Phone, User, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, Check, X, 
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { AuthAside, AuthBrand } from "./AuthAside";
 
 interface SignUpPageProps {
   onSignUp: (userData: { email: string; username: string; password: string }) => void;
@@ -163,60 +164,11 @@ export function SignUpPage({ onSignUp, onBackToLogin }: SignUpPageProps) {
 
   return (
     <div className="min-h-screen flex">
-      {/* ── LEFT BRAND PANEL ── desktop only */}
-      <div className="hidden lg:flex flex-col justify-between w-[44%] bg-gradient-to-br from-[var(--forest-700)] to-[var(--forest-600)] relative overflow-hidden p-10 xl:p-14">
-        <div className="absolute inset-0 opacity-[0.08]" style={{
-          backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
-          backgroundSize: '28px 28px'
-        }} />
-        <div className="absolute top-[-80px] right-[-80px] w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-[-60px] left-[-40px] w-48 h-48 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Geometric frame decorations */}
-        <div className="absolute bottom-16 right-10 w-32 h-32 border border-white/15 pointer-events-none" />
-        <div className="absolute bottom-12 right-14 w-32 h-32 border border-white/10 pointer-events-none" />
-
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="bg-white/20 rounded-full p-2 backdrop-blur-sm">
-            <Leaf className="w-6 h-6 text-white" />
-          </div>
-          <span className="text-2xl font-bold text-white tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly</span>
-        </div>
-
-        <div className="relative z-10">
-          <h2 className="text-4xl xl:text-5xl font-bold text-white mb-5 leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-            Join 50,000+<br />eco learners.
-          </h2>
-          <p className="text-[var(--forest-100)] text-lg leading-relaxed mb-10">
-            Create your free account and start earning eco-points, badges, and making real-world impact.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {[
-              { icon: '🏆', label: 'Earn Eco-Points' },
-              { icon: '🎖️', label: 'Unlock Badges' },
-              { icon: '🌍', label: 'Real Impact' },
-            ].map(f => (
-              <div key={f.label} className="bg-white/10 border border-white/20 backdrop-blur-sm rounded-2xl px-4 py-3 flex items-center gap-2">
-                <span className="text-xl">{f.icon}</span>
-                <span className="text-white text-sm font-medium">{f.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative z-10 text-[var(--forest-100)]/60 text-sm">
-          &copy; 2025 EcoAlly. Making the planet greener.
-        </div>
-      </div>
+      <AuthAside title="Start with one small thing." text={"Create a free account to earn eco-points and badges for what you learn and what you do outdoors."} photo="pupils" alt="A group of school pupils in yellow uniforms holding seedlings" chips={["Eco-points", "Badges", "Real-world challenges"]} />
 
       {/* ── RIGHT FORM PANEL ── */}
       <div className="flex-1 flex flex-col items-center justify-center bg-[var(--bg-base)] px-4 py-6 sm:px-6 sm:py-10 lg:px-12 xl:px-16 overflow-y-auto">
-        <div className="lg:hidden flex items-center gap-2 mb-8">
-          <div className="bg-[var(--forest-600)] rounded-full p-1.5">
-            <Leaf className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly</span>
-        </div>
+        <AuthBrand />
 
         <div className="w-full max-w-md">
           <button

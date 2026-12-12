@@ -1,23 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoAlly · Learn about the planet by looking after it</title>
+    <meta name="description" content="EcoAlly is a learning platform for schools. Students take quizzes, do real-world eco challenges with photo proof, earn points and badges, and teachers track the class." />
+    <meta name="theme-color" content="#0d3b2c" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="image" href="/images/seedling-1600.webp" imagesrcset="/images/seedling-800.webp 800w, /images/seedling-1600.webp 1600w" imagesizes="(min-width: 60rem) 45vw, 90vw" fetchpriority="high" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <script>
+      // First visit in this browser session, on the landing page, with motion allowed: play the leaf intro.
+      (function () {
+        try {
+          if (localStorage.getItem('eco_token')) return;
+          if (sessionStorage.getItem('eco-intro')) return;
+          if (!matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+          sessionStorage.setItem('eco-intro', '1');
+          document.documentElement.classList.add('intro');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
 
-  <!DOCTYPE html>
-  <html lang="en">
-    <head>
-      <meta charset="UTF-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>EcoAlly</title>
-      <link rel="preconnect" href="https://fonts.googleapis.com">
-      <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
-      <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-        crossorigin=""
-      />
-    </head>
-
-    <body>
-      <div id="root"></div>
-      <script type="module" src="/src/main.tsx"></script>
-    </body>
-  </html>
-  
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

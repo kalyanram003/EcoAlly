@@ -3,6 +3,7 @@ import { Mail, Phone, Lock, Eye, EyeOff, Chrome, ArrowRight, Leaf } from "lucide
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { AuthAside, AuthBrand } from "./AuthAside";
 import { RoleSelector } from "./RoleSelector";
 
 interface LoginPageProps {
@@ -101,60 +102,11 @@ export function LoginPage({ onLogin, onShowSignup }: LoginPageProps) {
 
   return (
     <div className="min-h-screen flex">
-      {/* ── LEFT BRAND PANEL ── desktop only */}
-      <div className="hidden lg:flex flex-col justify-between w-[44%] bg-gradient-to-br from-[var(--forest-700)] to-[var(--forest-600)] relative overflow-hidden p-10 xl:p-14">
-        <div className="absolute inset-0 opacity-[0.08]" style={{
-          backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
-          backgroundSize: '28px 28px'
-        }} />
-        <div className="absolute top-[-80px] right-[-80px] w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-[-60px] left-[-40px] w-48 h-48 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Geometric frame decorations */}
-        <div className="absolute bottom-16 right-10 w-32 h-32 border border-white/15 pointer-events-none" />
-        <div className="absolute bottom-12 right-14 w-32 h-32 border border-white/10 pointer-events-none" />
-
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="bg-white/20 rounded-full p-2 backdrop-blur-sm">
-            <Leaf className="w-6 h-6 text-white" />
-          </div>
-          <span className="text-2xl font-bold text-white tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly</span>
-        </div>
-
-        <div className="relative z-10">
-          <h2 className="text-4xl xl:text-5xl font-bold text-white mb-5 leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-            Your eco-journey<br />continues here.
-          </h2>
-          <p className="text-[var(--forest-100)] text-lg leading-relaxed mb-10">
-            Log back in to track your progress, complete today&apos;s challenge, and grow your impact.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {[
-              { value: '50K+', label: 'Students' },
-              { value: '1.2M', label: 'Points Earned' },
-              { value: '8,400+', label: 'Trees Planted' },
-            ].map(s => (
-              <div key={s.label} className="bg-white/10 border border-white/20 backdrop-blur-sm rounded-2xl px-5 py-3 text-center">
-                <div className="text-xl font-bold text-white" style={{ fontFamily: 'var(--font-display)' }}>{s.value}</div>
-                <div className="text-[var(--forest-100)] text-xs mt-0.5">{s.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative z-10 text-[var(--forest-100)]/60 text-sm">
-          &copy; 2026 EcoAlly. Making the planet greener.
-        </div>
-      </div>
+      <AuthAside title="Welcome back. The planet missed you." text={"Sign in to pick up your streak, finish today\u2019s challenge and see where you stand on the class board."} photo="kids-seedling" alt="School pupils planting a seedling together" chips={["Quizzes", "Challenges", "Leaderboard"]} />
 
       {/* ── RIGHT FORM PANEL ── */}
       <div className="flex-1 flex flex-col items-center justify-start bg-[var(--bg-base)] px-4 py-6 sm:px-6 sm:py-10 lg:px-12 xl:px-16 overflow-y-auto">
-        <div className="lg:hidden flex items-center gap-2 mb-8">
-          <div className="bg-[var(--forest-600)] rounded-full p-1.5">
-            <Leaf className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>EcoAllye</span>
-        </div>
+        <AuthBrand />
 
         <div className="w-full max-w-md">
           {/* Login Form */}

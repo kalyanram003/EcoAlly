@@ -1,633 +1,843 @@
-import React, { useState, useRef } from "react";
-import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
-import {
-    Leaf,
-    Play,
-    ChevronDown,
-    Trophy,
-    Award,
-    TrendingUp,
-    Users,
-    Zap,
-    Globe,
-    BookOpen,
-    CheckCircle2,
-    Menu,
-    X,
-    Mail
-} from "lucide-react";
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+import Lenis from "lenis";
+import { Menu, Play, X } from "lucide-react";
+import { photos, src, srcSet, type PhotoKey } from "./photos";
+import "./landing.css";
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 interface LandingPageProps {
-    onGetStarted: () => void;
-    onLogin: () => void;
+  onGetStarted: () => void;
+  onLogin: () => void;
 }
 
-const fadeUp = {
-    hidden: { opacity: 0, y: 40 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const } }
+/* ---------- Content (facts only from the product itself) ---------- */
+
+const ALT: Record<PhotoKey, string> = {
+  seedling: "Two hands cupping a young seedling in dark soil",
+  sunforest: "Morning sunlight streaming through a forest",
+  canopy: "Looking up into a green tree canopy",
+  stream: "A clear stream running through a pine forest",
+  river: "A winding river between grass and forest",
+  ranger: "Children looking closely at a leaf with a park ranger",
+  planting: "Two volunteers planting a young tree in tall grass",
+  "kids-seedling": "School pupils planting a seedling together",
+  "kids-dig": "Children digging soil to plant a tree on a river bank",
+  pupils: "A group of school pupils in yellow uniforms holding seedlings",
+  "school-plant": "Students and a teacher planting trees in a school garden",
+  litter: "Volunteers in hi-vis vests picking up litter along a road",
+  beach: "People collecting rubbish from the sand on a beach clean-up",
+  bee: "A honey bee gathering pollen on a red and yellow flower",
+  monarch: "A monarch butterfly feeding on pink flowers",
+  fieldtrip: "Students on a field trip walking by a river",
+  "girl-plant": "A student planting a sapling next to a school wall",
 };
 
-const staggerContainer = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            staggerChildren: 0.1,
-        },
-    },
+const FEATURES = [
+  {
+    tone: "river",
+    name: "Quizzes",
+    desc: "Short quizzes on climate, waste, water and wildlife. Every right answer earns eco-points, and the results go straight to your teacher.",
+    tags: ["Eco-points", "Instant results", "Set by teachers"],
+    photo: "ranger" as PhotoKey,
+  },
+  {
+    tone: "sun",
+    name: "Challenges",
+    desc: "Real tasks outside the classroom: plant something, sort the recycling, clean up a street. Upload a photo as proof and your teacher approves it.",
+    tags: ["Photo proof", "Teacher review", "Bonus points"],
+    photo: "litter" as PhotoKey,
+  },
+  {
+    tone: "fern",
+    name: "Quests",
+    desc: "Step-by-step quests that move through a topic in phases, from a first lesson to a habit you keep. Daily streaks keep the momentum going.",
+    tags: ["Phases", "Daily streaks", "Streak shields"],
+    photo: "school-plant" as PhotoKey,
+  },
+  {
+    tone: "monarch",
+    name: "Maps",
+    desc: "The Eco Map pins verified eco-actions and the species found near you. The Awake Map lets you report a local environmental problem and follow it until it is fixed.",
+    tags: ["Eco Map", "Awake Map", "Species found"],
+    photo: "bee" as PhotoKey,
+  },
+  {
+    tone: "canopy",
+    name: "Rewards",
+    desc: "Spend the coins you earn in the store on avatars and badges, collect achievements, and climb the class leaderboard with your friends.",
+    tags: ["Store", "Badges", "Leaderboard"],
+    photo: "pupils" as PhotoKey,
+  },
+];
+
+const STEPS = [
+  { title: "Pick your role", text: "Sign up as a student, a teacher or a school admin. Each role opens its own dashboard." },
+  { title: "Learn and play", text: "Take quizzes, open learning materials and follow quests. Points, streaks and badges show how far you have come." },
+  { title: "Do it for real", text: "Go outside, complete a challenge and upload a photo. Once your teacher approves it, the points are yours." },
+];
+
+const WALL: { k: PhotoKey; shape: "leaf" | "circle" | "wide" | "tall"; cap: string }[] = [
+  { k: "kids-dig", shape: "wide", cap: "Planting on a river bank" },
+  { k: "monarch", shape: "circle", cap: "Learning the species near school" },
+  { k: "girl-plant", shape: "tall", cap: "One sapling, one challenge" },
+  { k: "fieldtrip", shape: "leaf", cap: "Field trips count too" },
+  { k: "beach", shape: "wide", cap: "Beach clean-up, with photo proof" },
+  { k: "stream", shape: "tall", cap: "Clean water quiz, then the real stream" },
+  { k: "kids-seedling", shape: "leaf", cap: "Seedlings for the school yard" },
+  { k: "river", shape: "wide", cap: "Mapping the river walk" },
+  { k: "planting", shape: "circle", cap: "A tree planted, approved, counted" },
+  { k: "canopy", shape: "tall", cap: "Look up: the canopy quest" },
+  { k: "sunforest", shape: "wide", cap: "Morning in the school forest" },
+  { k: "ranger", shape: "leaf", cap: "Questions answered outdoors" },
+];
+
+const CREDIT_ORDER = Object.keys(photos) as PhotoKey[];
+
+const LICENCE_URL: Record<string, string> = {
+  "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "CC BY-SA 2.0": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+  "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
+  "CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/",
+  "CC0": "https://creativecommons.org/publicdomain/zero/1.0/",
 };
+
+/* ---------- Small pieces ---------- */
+
+const LeafMark = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <rect width="64" height="64" rx="18" fill="#0d3b2c" />
+    <path d="M14 50C14 28 28 14 50 14c0 22-14 36-36 36Z" fill="#f5c431" />
+    <path d="M18 46 40 24" stroke="#0d3b2c" strokeWidth="3.5" strokeLinecap="round" />
+  </svg>
+);
+
+function Photo({ k, sizes, eager, className }: { k: PhotoKey; sizes: string; eager?: boolean; className?: string }) {
+  const p = photos[k];
+  return (
+    <img
+      className={className}
+      src={src(k)}
+      srcSet={srcSet(k)}
+      sizes={sizes}
+      width={p.w}
+      height={p.h}
+      alt={ALT[k]}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      {...(eager ? { fetchpriority: "high" } : {})}
+    />
+  );
+}
+
+function RollLink({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="eco-roll" onClick={onClick}>
+      <span className="eco-roll__clip">
+        <span className="eco-roll__in" data-label={label}>{label}</span>
+      </span>
+    </button>
+  );
+}
+
+/* Run below-the-fold animation setup when the browser is idle, then refresh once. */
+function makeIdleQueue() {
+  let pending = 0;
+  const ids: number[] = [];
+  const whenIdle = (fn: () => void) =>
+    "requestIdleCallback" in window
+      ? ids.push((window as any).requestIdleCallback(fn, { timeout: 1200 }))
+      : ids.push(window.setTimeout(fn, 120));
+  return {
+    add(fn: () => void) {
+      pending++;
+      whenIdle(() => {
+        try { fn(); } finally { if (--pending === 0) whenIdle(() => ScrollTrigger.refresh()); }
+      });
+    },
+    cancel() {
+      ids.forEach((id) => ("cancelIdleCallback" in window ? (window as any).cancelIdleCallback(id) : clearTimeout(id)));
+    },
+  };
+}
+
+/* ======================================================================== */
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin }) => {
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [isDemoOpen, setIsDemoOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+  const menuRef = useRef<HTMLDialogElement>(null);
+  const demoRef = useRef<HTMLDialogElement>(null);
+  const creditsRef = useRef<HTMLDialogElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [barHidden, setBarHidden] = useState(false);
 
-    // Navbar scroll transform
-    const { scrollY } = useScroll();
-    const navBg = useTransform(scrollY, [0, 80], ['rgba(255,255,255,0)', 'rgba(255,255,255,0.95)']);
-    const navShadow = useTransform(scrollY, [0, 80], ['0 0 0px transparent', '0 2px 20px rgba(0,0,0,0.06)']);
+  const go = (id: string) => {
+    menuRef.current?.close();
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (lenisRef.current) lenisRef.current.scrollTo(el, { offset: id === "top" ? 0 : -8 });
+    else el.scrollIntoView({ behavior: "smooth" });
+  };
 
-    // Hero parallax
-    const heroRef = useRef(null);
-    const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
-    const heroY = useTransform(scrollYProgress, [0, 1], ['0%', '25%']);
+  const leave = (fn: () => void) => () => {
+    menuRef.current?.close();
+    window.scrollTo(0, 0);
+    fn();
+  };
 
-    const scrollToSection = (id: string) => {
-        const el = document.getElementById(id);
-        if (el) {
-            el.scrollIntoView({ behavior: 'smooth' });
-            setIsMobileMenuOpen(false);
-        }
+  const openDialog = (d: HTMLDialogElement | null) => {
+    if (!d) return;
+    lenisRef.current?.stop();
+    d.showModal();
+  };
+
+  const openDemo = () => {
+    openDialog(demoRef.current);
+    demoRef.current?.querySelector("video")?.play().catch(() => {});
+  };
+
+  const openMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    menuRef.current?.style.setProperty("--mx", `${r.left + r.width / 2}px`);
+    menuRef.current?.style.setProperty("--my", `${r.top + r.height / 2}px`);
+    openDialog(menuRef.current);
+  };
+
+  /* Header state + phone action bar */
+  useLayoutEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const hideAt = root.current?.querySelectorAll(".eco-finale, .eco-foot");
+    const seen = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => (en.isIntersecting ? seen.add(en.target) : seen.delete(en.target)));
+      setBarHidden(seen.size > 0 || window.scrollY < 200);
+    });
+    hideAt?.forEach((el) => io.observe(el));
+    const onBarScroll = () => setBarHidden(seen.size > 0 || window.scrollY < 200);
+    window.addEventListener("scroll", onBarScroll, { passive: true });
+    onBarScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onBarScroll);
+      io.disconnect();
     };
+  }, []);
 
-    return (
-        <div className="min-h-screen bg-white font-sans text-gray-900 overflow-x-hidden">
-            {/* 1. Sticky Navbar */}
-            <motion.nav
-                style={{ backgroundColor: navBg, boxShadow: navShadow }}
-                className="fixed top-0 left-0 right-0 z-50 h-16 backdrop-blur-sm transition-colors"
-            >
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
-                    {/* Logo */}
-                    <div className="flex items-center gap-2 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-                        <div className="bg-[var(--forest-600)] rounded-full p-1.5 flex items-center justify-center">
-                            <Leaf className="w-5 h-5 text-white" />
-                        </div>
-                        <span className="text-xl font-bold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly</span>
-                    </div>
+  /* Dialogs: resume smooth scroll when any closes */
+  useLayoutEffect(() => {
+    const ds = [menuRef.current, demoRef.current, creditsRef.current];
+    const onClose = () => {
+      lenisRef.current?.start();
+      const v = demoRef.current?.querySelector("video");
+      if (v) v.pause();
+    };
+    ds.forEach((d) => d?.addEventListener("close", onClose));
+    return () => ds.forEach((d) => d?.removeEventListener("close", onClose));
+  }, []);
 
-                    {/* Desktop Nav Links */}
-                    <div className="hidden md:flex items-center gap-8">
-                        <button onClick={() => scrollToSection('features')} className="text-sm font-medium text-gray-600 hover:text-[var(--forest-600)] transition-colors">Features</button>
-                        <button onClick={() => scrollToSection('how-it-works')} className="text-sm font-medium text-gray-600 hover:text-[var(--forest-600)] transition-colors">How It Works</button>
-                        <button onClick={() => scrollToSection('for-teachers')} className="text-sm font-medium text-gray-600 hover:text-[var(--forest-600)] transition-colors">For Teachers</button>
-                    </div>
+  /* Motion */
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as T | null;
+    const qa = <T extends Element = HTMLElement>(s: string) => Array.from(el.querySelectorAll(s)) as T[];
+    const idle = makeIdleQueue();
+    const introDone = window.setTimeout(() => document.documentElement.classList.remove("intro"), 3200);
+    const mm = gsap.matchMedia();
 
-                    {/* Desktop Buttons */}
-                    <div className="hidden md:flex items-center gap-4">
-                        <button onClick={onLogin} className="text-sm font-medium text-gray-600 hover:text-[var(--forest-600)] transition-colors">
-                            Sign In
-                        </button>
-                        <button onClick={onGetStarted} className="bg-[var(--forest-600)] text-white rounded-full px-5 py-2 text-sm font-medium hover:bg-[var(--forest-700)] transition-colors">
-                            Get Started
-                        </button>
-                    </div>
+    const ctx = gsap.context(() => {
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        /* Smooth scroll */
+        const lenis = new Lenis({ lerp: 0.12, wheelMultiplier: 1 });
+        lenisRef.current = lenis;
+        lenis.on("scroll", ScrollTrigger.update);
+        const tick = (t: number) => lenis.raf(t * 1000);
+        gsap.ticker.add(tick);
+        gsap.ticker.lagSmoothing(0);
+        return () => {
+          gsap.ticker.remove(tick);
+          lenis.destroy();
+          lenisRef.current = null;
+        };
+      });
 
-                    {/* Mobile Hamburger */}
-                    <button className="md:hidden p-2 text-gray-600" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
-                        {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-                    </button>
-                </div>
+      /* 1. Hero: the leaf photo opens to full screen, the giant word widens and drifts */
+      mm.add(
+        "(min-width: 60rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+        () => {
+          const hero = q(".eco-hero")!;
+          hero.classList.add("is-stage");
+          const frame = q(".eco-hero__frame")!;
+          const img = q(".eco-hero__frame img")!;
+          const word = q(".eco-hero__word")!;
+          const copy = q(".eco-hero__copy")!;
+          const tag = q(".eco-hero__tag")!;
+          const after = q(".eco-hero__after p")!;
 
-                {/* Mobile Menu */}
-                <AnimatePresence>
-                    {isMobileMenuOpen && (
-                        <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            className="md:hidden bg-white border-b border-gray-100 overflow-hidden shadow-lg"
-                        >
-                            <div className="flex flex-col p-4 space-y-4">
-                                <button onClick={() => scrollToSection('features')} className="text-left text-gray-600 font-medium py-2 border-b border-gray-50">Features</button>
-                                <button onClick={() => scrollToSection('how-it-works')} className="text-left text-gray-600 font-medium py-2 border-b border-gray-50">How It Works</button>
-                                <button onClick={() => scrollToSection('for-teachers')} className="text-left text-gray-600 font-medium py-2 border-b border-gray-50">For Teachers</button>
-                                <div className="flex flex-col gap-3 pt-2">
-                                    <button onClick={onLogin} className="w-full py-2.5 text-center text-gray-600 font-medium border border-gray-200 rounded-full hover:bg-gray-50">Sign In</button>
-                                    <button onClick={onGetStarted} className="w-full py-2.5 text-center bg-[var(--forest-600)] text-white font-medium rounded-full hover:bg-[var(--forest-700)]">Get Started</button>
-                                </div>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-            </motion.nav>
+          const tl = gsap.timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: { trigger: hero, start: "top top", end: "bottom bottom", scrub: 0.6 },
+          });
+          tl.fromTo(frame, { "--ct": 16, "--cr": 6, "--cb": 6, "--cl": 54, "--r1": 9, "--r2": 1 },
+                           { "--ct": 0, "--cr": 0, "--cb": 0, "--cl": 0, "--r1": 0, "--r2": 0, duration: 1, ease: "power2.inOut" }, 0)
+            .fromTo(img, { scale: 1.12 }, { scale: 1, duration: 1 }, 0)
+            .fromTo(word, { "--wdth": 92, yPercent: 0, scale: 1 }, { "--wdth": 100, yPercent: -70, scale: 1.18, duration: 1 }, 0)
+            .to(copy, { autoAlpha: 0, y: -80, duration: 0.45, ease: "power1.in" }, 0)
+            .to(tag, { autoAlpha: 0, duration: 0.2 }, 0)
+            .fromTo(after, { autoAlpha: 0, y: 50 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.72)
+            .to({}, { duration: 0.15 });
 
-            {/* 2. Hero Section */}
-            <section ref={heroRef} className="relative min-h-screen pt-24 pb-16 flex items-center bg-gradient-to-br from-[var(--stone-100)] via-[var(--sage-50)] to-[var(--forest-50)] overflow-hidden">
-                {/* Background Decor */}
-                <div className="absolute top-20 right-[-5%] w-96 h-96 bg-[var(--forest-100)] opacity-30 blur-3xl rounded-full pointer-events-none" />
-                <div className="absolute bottom-10 left-[-5%] w-80 h-80 bg-[var(--sage-100)] opacity-30 blur-3xl rounded-full pointer-events-none" />
-                <div className="absolute inset-0 opacity-[0.04] pointer-events-none" style={{ backgroundImage: 'radial-gradient(var(--forest-600) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
+          /* Mouse parallax: photo one way, word the other */
+          const px = gsap.quickTo(img, "x", { duration: 0.8, ease: "power3" });
+          const wx = gsap.quickTo(word, "x", { duration: 1.1, ease: "power3" });
+          const onMove = (e: PointerEvent) => {
+            const n = e.clientX / window.innerWidth - 0.5;
+            px(n * 22);
+            wx(n * -36);
+          };
+          window.addEventListener("pointermove", onMove);
+          return () => {
+            window.removeEventListener("pointermove", onMove);
+            hero.classList.remove("is-stage");
+          };
+        }
+      );
 
-                {/* Geometric Frame Decorations */}
-                <div className="absolute top-20 right-[5%] w-48 h-48 border border-[var(--sage-300)] rounded-none pointer-events-none opacity-30" />
-                <div className="absolute top-24 right-[4%] w-48 h-48 border border-[var(--sage-300)] rounded-none pointer-events-none opacity-20" />
+      /* 2. Statement: words fill in as you read, photos drift at different speeds */
+      mm.add("(prefers-reduced-motion: no-preference)", (mctx) => {
+        let split: SplitText | null = null;
+        idle.add(() => mctx.add(() => {
+          const sec = q(".eco-statement")!;
+          const text = q(".eco-statement__text")!;
+          sec.classList.add("is-fill");
+          split = SplitText.create(text, { type: "words", wordsClass: "word", aria: "none" });
+          const tl = gsap.timeline({
+            scrollTrigger: { trigger: text, start: "top 80%", end: "bottom 40%", scrub: 0.4 },
+          });
+          split.words.forEach((w, i) => {
+            const accent = !!(w as HTMLElement).closest("em");
+            tl.to(w, { color: accent ? "#f5c431" : "#ffffff", duration: 0.3, ease: "none" }, i * 0.1);
+          });
+          const k = window.innerWidth < 768 ? 0.3 : 1;
+          qa(".eco-float").forEach((f) => {
+            const s = Number(f.dataset.speed || 1) * k;
+            gsap.fromTo(f, { y: 90 * s }, {
+              y: -90 * s, ease: "none",
+              scrollTrigger: { trigger: sec, start: "top bottom", end: "bottom top", scrub: true },
+            });
+          });
+        }));
+        return () => {
+          split?.revert();
+          q(".eco-statement")?.classList.remove("is-fill");
+        };
+      });
 
-                <motion.div style={{ y: heroY }} className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 lg:gap-8 items-center z-10">
+      /* 3. Features: one stage, colour follows the feature, names roll letter by letter */
+      mm.add("(min-width: 48rem) and (prefers-reduced-motion: no-preference)", (mctx) => {
+        const splits: SplitText[] = [];
+        idle.add(() => mctx.add(() => {
+          const sec = q(".eco-features")!;
+          sec.classList.add("is-stage");
+          const stage = q(".eco-features__stage")!;
+          const items = qa(".eco-feature");
+          const dots = qa(".eco-features__dots span");
+          const tones = items.map((it) => {
+            const cs = getComputedStyle(it);
+            return { bg: cs.getPropertyValue("--bg").trim(), fg: cs.getPropertyValue("--fg").trim() };
+          });
+          const parts = items.map((it) => {
+            const name = it.querySelector(".eco-feature__name") as HTMLElement;
+            const s = SplitText.create(name, { type: "chars", mask: "chars", aria: "auto" });
+            splits.push(s);
+            return {
+              chars: s.chars,
+              body: it.querySelectorAll(".eco-feature__desc, .eco-feature__list"),
+              photo: it.querySelector(".eco-feature__photo") as HTMLElement,
+            };
+          });
 
-                    {/* Left Side: Text */}
-                    <motion.div
-                        variants={staggerContainer}
-                        initial="hidden"
-                        animate="visible"
-                        className="flex flex-col items-center lg:items-start text-center lg:text-left pt-10"
-                    >
-                        <motion.div variants={fadeUp} className="bg-[var(--forest-50)] border border-[var(--sage-300)] rounded-full px-4 py-1.5 flex items-center gap-2 mb-8">
-                            <Leaf className="w-4 h-4 text-[var(--forest-600)]" />
-                            <span className="text-sm font-medium text-[var(--forest-700)]">Environmental Learning Platform</span>
-                        </motion.div>
+          gsap.set(stage, { backgroundColor: tones[0].bg, color: tones[0].fg });
+          parts.forEach((p, i) => {
+            if (i === 0) return;
+            gsap.set(p.chars, { yPercent: 110 });
+            gsap.set(p.body, { autoAlpha: 0, y: 30 });
+            gsap.set(p.photo, { y: window.innerHeight * 1.1, rotation: i % 2 ? 6 : -5 });
+          });
 
-                        <motion.h1 variants={fadeUp} className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight mb-6" style={{ fontFamily: 'var(--font-display)' }}>
-                            Learn. <span className="text-[var(--forest-600)] italic">Play.</span> <br />
-                            <span className="text-[var(--forest-600)] italic">Save the Planet.</span>
-                        </motion.h1>
+          const setDot = (n: number) => dots.forEach((d, i) => d.classList.toggle("is-on", i === n));
+          setDot(0);
+          const tl = gsap.timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: q(".eco-features__track"), start: "top top", end: "bottom bottom", scrub: 0.6,
+              onUpdate: (self) => setDot(Math.min(items.length - 1, Math.floor(self.progress * items.length))),
+            },
+          });
+          tl.to({}, { duration: 0.35 });
+          for (let i = 1; i < parts.length; i++) {
+            const at = tl.duration();
+            const prev = parts[i - 1], cur = parts[i];
+            tl.to(stage, { backgroundColor: tones[i].bg, color: tones[i].fg, duration: 0.5 }, at)
+              .to(prev.chars, { yPercent: -110, stagger: 0.02, duration: 0.35, ease: "power2.in" }, at)
+              .to(prev.body, { autoAlpha: 0, y: -24, duration: 0.25 }, at)
+              .to(cur.chars, { yPercent: 0, stagger: 0.025, duration: 0.4, ease: "power3.out" }, at + 0.25)
+              .to(cur.body, { autoAlpha: 1, y: 0, duration: 0.3 }, at + 0.4)
+              .to(cur.photo, { y: 0, rotation: i % 2 ? 2.5 : -2, duration: 0.6, ease: "power2.out" }, at + 0.1);
+            for (let j = 0; j < i; j++) {
+              const depth = i - j;
+              tl.to(parts[j].photo, { scale: 1 - depth * 0.06, yPercent: -depth * 6, autoAlpha: depth > 2 ? 0 : 1, duration: 0.5 }, at + 0.1);
+            }
+            tl.to({}, { duration: 0.45 });
+          }
+        }));
+        return () => {
+          splits.forEach((s) => s.revert());
+          q(".eco-features")?.classList.remove("is-stage");
+        };
+      });
 
-                        <motion.p variants={fadeUp} className="text-lg text-gray-500 leading-relaxed mb-8 max-w-[480px]">
-                            Join the gamified platform where discovering environmental science translates into real-world impact. Complete challenges, earn rewards, and grow your eco-knowledge.
-                        </motion.p>
+      /* 4. Steps: the rail draws and each dot fills when reached */
+      mm.add("(prefers-reduced-motion: no-preference)", (mctx) => {
+        idle.add(() => mctx.add(() => {
+          const sec = q(".eco-steps")!;
+          sec.classList.add("is-draw");
+          gsap.fromTo(q(".eco-steps__rail span"), { scaleY: 0 }, {
+            scaleY: 1, ease: "none",
+            scrollTrigger: { trigger: q(".eco-steps__list"), start: "top 62%", end: "bottom 62%", scrub: 0.3 },
+          });
+          qa(".eco-step").forEach((s) =>
+            ScrollTrigger.create({
+              trigger: s, start: "top 64%",
+              onEnter: () => s.classList.add("is-reached"),
+              onLeaveBack: () => s.classList.remove("is-reached"),
+            })
+          );
+          gsap.fromTo(q(".eco-steps__photo img"), { yPercent: -6, scale: 1.12 }, {
+            yPercent: 6, ease: "none",
+            scrollTrigger: { trigger: q(".eco-steps__photo"), start: "top bottom", end: "bottom top", scrub: true },
+          });
+        }));
+        return () => {
+          q(".eco-steps")?.classList.remove("is-draw");
+          qa(".eco-step").forEach((s) => s.classList.remove("is-reached"));
+        };
+      });
 
-                        <motion.div variants={fadeUp} className="flex flex-wrap items-center justify-center lg:justify-start gap-4 mb-10 text-sm text-gray-500 font-medium">
-                            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[var(--forest-500)]" /> Earn Eco-Points</div>
-                            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[var(--forest-500)]" /> Unlock Badges</div>
-                            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[var(--forest-500)]" /> Track Progress</div>
-                        </motion.div>
+      /* 5. Teacher cards sink back as the next one arrives */
+      mm.add("(prefers-reduced-motion: no-preference)", (mctx) => {
+        idle.add(() => mctx.add(() => {
+          const cards = qa(".eco-card");
+          cards.forEach((c, i) => {
+            const next = cards[i + 1];
+            if (!next) return;
+            gsap.to(c, {
+              scale: 0.92, "--dim": 0.35, ease: "none",
+              scrollTrigger: { trigger: next, start: "top bottom", end: "top 30%", scrub: true },
+            });
+          });
+        }));
+      });
 
-                        <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center gap-4 mb-12 w-full lg:w-auto">
-                            <button onClick={onGetStarted} className="group flex items-center justify-center gap-2 w-full sm:w-auto bg-[var(--forest-600)] text-white rounded-full px-7 py-3.5 font-semibold hover:bg-[var(--forest-700)] transition-all shadow-lg shadow-[var(--forest-600)]/20 hover:scale-[1.02]">
-                                Start Learning Free
-                                <span className="transition-transform group-hover:translate-x-1">→</span>
-                            </button>
-                            <button onClick={() => setIsDemoOpen(true)} className="flex items-center justify-center gap-3 w-full sm:w-auto px-7 py-3.5 group rounded-full hover:bg-white/50 transition-colors text-gray-700 font-medium">
-                                <div className="w-10 h-10 bg-white shadow-md rounded-full flex items-center justify-center text-[var(--forest-600)] group-hover:scale-110 transition-transform">
-                                    <Play className="w-4 h-4 ml-0.5" fill="currentColor" />
-                                </div>
-                                Watch Demo
-                            </button>
-                        </motion.div>
+      /* 6. Photo wall drifts in two directions */
+      mm.add("(min-width: 48rem) and (prefers-reduced-motion: no-preference)", (mctx) => {
+        idle.add(() => mctx.add(() => {
+          const sec = q(".eco-wall")!;
+          sec.classList.add("is-drift");
+          const tiles = qa(".eco-tile");
+          const rowWidth = (odd: boolean) =>
+            tiles.filter((_, i) => (i % 2 === 0) === odd).reduce((w, t) => w + t.getBoundingClientRect().width + 16, 0);
+          const range = () => Math.max(0, Math.min(320, (Math.min(rowWidth(true), rowWidth(false)) - window.innerWidth) / 2));
+          gsap.fromTo(sec, { "--shift": () => -range() }, {
+            "--shift": () => range(), ease: "none",
+            scrollTrigger: { trigger: sec, start: "top bottom", end: "bottom top", scrub: 0.5, invalidateOnRefresh: true },
+          });
+        }));
+        return () => {
+          q(".eco-wall")?.classList.remove("is-drift");
+          gsap.set(q(".eco-wall"), { clearProps: "--shift" });
+        };
+      });
 
-                    </motion.div>
+      /* 7. Finale: the wordmark rises and stretches as the page ends */
+      mm.add("(prefers-reduced-motion: no-preference)", (mctx) => {
+        idle.add(() => mctx.add(() => {
+          gsap.fromTo(q(".eco-wordmark"), { yPercent: 45, scaleY: 0.6 }, {
+            yPercent: 0, scaleY: 1, ease: "none", transformOrigin: "50% 100%",
+            scrollTrigger: { trigger: q(".eco-wordmark"), start: "top bottom", end: "max", scrub: 0.4 },
+          });
+          gsap.fromTo(q(".eco-finale__photo"), { rotation: -12, scale: 0.8 }, {
+            rotation: 0, scale: 1, ease: "none",
+            scrollTrigger: { trigger: q(".eco-finale__card"), start: "top bottom", end: "center center", scrub: 0.4 },
+          });
+        }));
+      });
+    }, el);
 
-                    {/* Right Side: Visual Components */}
-                    <div className="hidden md:flex relative h-[520px] lg:h-[600px] items-center justify-center perspective-1000">
-                        {/* Main Card */}
-                        <motion.div
-                            initial={{ opacity: 0, x: 60, scale: 0.95 }}
-                            animate={{ opacity: 1, x: 0, scale: 1 }}
-                            transition={{ delay: 0.3, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                            className="w-[420px] bg-white rounded-3xl shadow-2xl border border-[var(--border-light)] overflow-hidden relative z-10"
-                        >
-                            {/* Card Top */}
-                            <div className="bg-gradient-to-br from-[var(--forest-600)] to-[var(--forest-700)] p-6 pt-8 pb-10 text-white relative flex flex-col items-center">
-                                <div className="absolute inset-0 bg-white/5" />
-                                <div className="w-full flex justify-between items-center mb-6 relative z-10">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-12 h-12 bg-white/20 backdrop-blur-md border border-white/30 rounded-full flex items-center justify-center text-lg font-bold">AL</div>
-                                        <div>
-                                            <div className="text-sm text-white/80 font-medium">Welcome back,</div>
-                                            <div className="font-bold text-lg leading-tight">Kalyan</div>
-                                        </div>
-                                    </div>
-                                    <div className="bg-white/20 backdrop-blur-md border border-white/30 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                                        Level 12
-                                    </div>
-                                </div>
+    return () => {
+      clearTimeout(introDone);
+      document.documentElement.classList.remove("intro");
+      idle.cancel();
+      mm.revert();
+      ctx.revert();
+    };
+  }, []);
 
-                                {/* XP Progress Bar */}
-                                <div className="w-full relative z-10 relative mb-4">
-                                    <div className="flex justify-between text-xs font-medium mb-1.5 opacity-90">
-                                        <span>1,420 XP</span>
-                                        <span>2,000 XP</span>
-                                    </div>
-                                    <div className="h-2 w-full bg-black/10 rounded-full overflow-hidden">
-                                        <motion.div
-                                            initial={{ width: "0%" }}
-                                            animate={{ width: "71%" }}
-                                            transition={{ duration: 1.5, delay: 0.6, ease: "easeOut" }}
-                                            className="h-full bg-white rounded-full relative"
-                                        >
-                                            <div className="absolute top-0 right-0 bottom-0 left-0 bg-white/50 blur-sm" />
-                                        </motion.div>
-                                    </div>
-                                </div>
+  return (
+    <div className="eco" ref={root}>
+      <div className="eco-intro" aria-hidden="true">
+        <div className="eco-intro__ring" />
+        <LeafMark className="eco-intro__logo" />
+      </div>
 
-                                <div className="flex gap-2 text-2xl relative z-10">
-                                    <span>🌲</span><span>🌿</span><span>🪴</span><span>🌻</span><span>🌵</span>
-                                </div>
-                            </div>
+      <a className="eco-skip" href="#main">Skip to content</a>
+      <div className="eco-progress" aria-hidden="true" />
 
-                            {/* Card Bottom */}
-                            <div className="p-6 bg-white flex flex-col gap-4">
-                                <div className="bg-[var(--forest-50)] rounded-2xl p-4 border border-[var(--sage-300)] shadow-sm flex justify-between items-center">
-                                    <div>
-                                        <h4 className="font-bold text-gray-900 text-sm mb-1">Recycling Master ✓</h4>
-                                        <span className="text-xs font-semibold text-[var(--forest-600)] bg-[var(--forest-100)] px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                            <Trophy className="w-3 h-3" /> +150 Points
-                                        </span>
-                                    </div>
-                                    <button className="text-sm font-semibold text-[var(--forest-600)] hover:text-[var(--forest-700)] transition-colors">
-                                        Upload Proof →
-                                    </button>
-                                </div>
-
-                                <div className="grid grid-cols-3 gap-3">
-                                    <div className="bg-[var(--sage-50)] p-3 rounded-xl border border-[var(--border-light)] text-center">
-                                        <div className="text-[var(--text-muted)] text-xs font-medium uppercase tracking-wider mb-1">Points</div>
-                                        <div className="text-lg font-bold text-gray-900 flex items-center justify-center gap-1">
-                                            <span className="text-[var(--forest-500)]">❖</span> 1.4k
-                                        </div>
-                                    </div>
-                                    <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 text-center">
-                                        <div className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">Streak</div>
-                                        <div className="text-lg font-bold text-gray-900 flex items-center justify-center gap-1">
-                                            <span className="text-orange-500">🔥</span> 14
-                                        </div>
-                                    </div>
-                                    <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 text-center">
-                                        <div className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">Rank</div>
-                                        <div className="text-lg font-bold text-gray-900 flex items-center justify-center gap-1">
-                                            <span className="text-amber-500">🏆</span> #42
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </motion.div>
-
-                        {/* Floating Badge 1 */}
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 1, duration: 0.5 }}
-                            className="absolute top-16 left-[-20px] lg:left-[-60px] z-20"
-                        >
-                            <motion.div
-                                animate={{ y: [0, -8, 0] }}
-                                transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
-                                className="bg-white rounded-2xl shadow-xl border border-[var(--border-light)] p-3 flex items-center gap-3 pr-5"
-                            >
-                                <div className="bg-[var(--moss-100)] p-2 rounded-xl text-xl">�</div>
-                                <div>
-                                    <div className="font-bold text-sm text-gray-900">+50 Eco-Points</div>
-                                    <div className="text-xs text-gray-500">Quiz completed</div>
-                                </div>
-                            </motion.div>
-                        </motion.div>
-
-                        {/* Floating Badge 2 */}
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 1.3, duration: 0.5 }}
-                            className="absolute bottom-24 right-[-10px] lg:right-[-40px] z-20"
-                        >
-                            <motion.div
-                                animate={{ y: [0, -8, 0] }}
-                                transition={{ repeat: Infinity, duration: 3.5, ease: 'easeInOut', delay: 1 }}
-                                className="bg-white rounded-2xl shadow-xl border border-[var(--border-light)] p-3 flex items-center gap-3 pr-5"
-                            >
-                                <div className="bg-[var(--stone-100)] p-2 rounded-xl text-xl">🔥</div>
-                                <div>
-                                    <div className="font-bold text-sm text-gray-900">14-day streak!</div>
-                                    <div className="text-xs text-gray-500">Keep it up!</div>
-                                </div>
-                            </motion.div>
-                        </motion.div>
-                    </div>
-                </motion.div>
-
-                {/* Scroll Indicator */}
-                <div className="absolute bottom-8 left-1/2 -translate-x-1/2 hidden md:block text-[var(--forest-600)]/50">
-                    <motion.div animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}>
-                        <ChevronDown className="w-8 h-8" />
-                    </motion.div>
-                </div>
-            </section>
-
-            {/* 3. Features Section */}
-            <section id="features" className="py-24 bg-white relative">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <motion.div
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, amount: 0.15 }}
-                        variants={fadeUp}
-                        className="text-center mb-16"
-                    >
-                        <span className="text-[var(--forest-600)] uppercase tracking-widest text-sm font-bold block mb-3">Features</span>
-                        <h2 className="text-4xl sm:text-5xl font-bold text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>
-                            Everything you need to <span className="text-[var(--forest-600)] italic">go green and grow</span>
-                        </h2>
-                    </motion.div>
-
-                    <motion.div
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, amount: 0.15 }}
-                        variants={staggerContainer}
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-                    >
-                        {[
-                            { icon: Trophy, color: 'text-[var(--moss-500)]', bg: 'bg-[var(--moss-100)]', title: 'Earn Eco-Points', desc: 'Complete challenges, quizzes, and real-world eco-actions to climb the rankings.' },
-                            { icon: Award, color: 'text-[var(--stone-400)]', bg: 'bg-[var(--stone-100)]', title: 'Unlock Badges', desc: 'Collect achievement badges as you master environmental topics and milestones.' },
-                            { icon: TrendingUp, color: 'text-[var(--forest-600)]', bg: 'bg-[var(--forest-50)]', title: 'Track Progress', desc: 'Visualize your learning with analytics, streak counters, and weekly reports.' },
-                            { icon: Users, color: 'text-[var(--sage-600)]', bg: 'bg-[var(--sage-100)]', title: 'Compete Together', desc: 'Join leaderboards, team up with friends, and enter global eco-tournaments.' },
-                            { icon: Zap, color: 'text-[var(--moss-500)]', bg: 'bg-[var(--moss-100)]', title: 'Daily Quests', desc: 'Fresh challenges daily. Complete streaks to earn bonus rewards and special badges.' },
-                            { icon: Globe, color: 'text-[var(--stone-400)]', bg: 'bg-[var(--stone-100)]', title: 'Real-World Impact', desc: 'Upload proof of eco-actions to earn points and inspire your community.' },
-                        ].map((ft, i) => (
-                            <motion.div key={i} variants={fadeUp} className="group bg-white border border-[var(--border-light)] rounded-2xl p-6 hover:shadow-lg hover:border-[var(--sage-300)] transition-all duration-300">
-                                <div className={`w-12 h-12 rounded-xl ${ft.bg} ${ft.color} flex items-center justify-center mb-5 group-hover:scale-110 transition-transform`}>
-                                    <ft.icon className="w-6 h-6" strokeWidth={2} />
-                                </div>
-                                <h3 className="font-semibold text-gray-900 text-lg mb-2">{ft.title}</h3>
-                                <p className="text-gray-500 text-sm leading-relaxed">{ft.desc}</p>
-                            </motion.div>
-                        ))}
-                    </motion.div>
-                </div>
-            </section>
-
-            {/* 4. How It Works Section */}
-            <section id="how-it-works" className="py-24 bg-gradient-to-br from-[var(--stone-50)] to-[var(--sage-50)] relative">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <motion.div
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, amount: 0.15 }}
-                        variants={fadeUp}
-                        className="text-center mb-16"
-                    >
-                        <span className="text-[var(--forest-600)] uppercase tracking-widest text-sm font-bold block mb-3">How It Works</span>
-                        <h2 className="text-4xl sm:text-5xl font-bold text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>Start your eco-journey in 3 steps</h2>
-                    </motion.div>
-
-                    <motion.div
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, amount: 0.15 }}
-                        variants={staggerContainer}
-                        className="grid grid-cols-1 md:grid-cols-3 gap-8 relative"
-                    >
-                        {/* Connection Lines for Desktop */}
-                        <div className="hidden md:block absolute top-[4.5rem] left-[16%] right-[16%] h-[2px] bg-gradient-to-r from-[var(--sage-300)] via-[var(--sage-300)] to-[var(--sage-300)] opacity-50 z-0 border-dashed border-t-2 border-[var(--sage-300)]/40" />
-
-                        {[
-                            { num: '01', icon: Users, title: 'Choose Your Role', desc: 'Join as a student, teacher, or admin. Each role has its own tailored dashboard.' },
-                            { num: '02', icon: BookOpen, title: 'Learn & Play', desc: 'Dive into interactive quizzes, video lessons, and gamified eco-challenges.' },
-                            { num: '03', icon: Leaf, title: 'Take Real Action', desc: 'Document eco-challenges, upload proof, earn points, and grow your impact.' },
-                        ].map((step, i) => (
-                            <motion.div key={i} variants={fadeUp} className="bg-white rounded-2xl p-8 text-center shadow-sm border border-[var(--sage-300)] relative z-10 flex flex-col items-center">
-                                <div className="w-16 h-16 bg-[var(--forest-600)] rounded-2xl shadow-lg shadow-[var(--forest-600)]/20 flex items-center justify-center text-white mb-6">
-                                    <step.icon className="w-8 h-8" />
-                                </div>
-                                <div className="text-[var(--forest-400)] text-xs font-bold tracking-widest mb-2">{step.num}</div>
-                                <h3 className="text-xl font-bold text-gray-900 mb-3">{step.title}</h3>
-                                <p className="text-gray-500 text-sm leading-relaxed">{step.desc}</p>
-                            </motion.div>
-                        ))}
-                    </motion.div>
-                </div>
-            </section>
-
-            {/* 5. For Teachers */}
-            <section id="for-teachers" className="py-24 bg-gray-900 text-white overflow-hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid lg:grid-cols-2 gap-16 lg:gap-12 items-center">
-                        {/* Left Side: Content */}
-                        <motion.div
-                            initial={{ x: -60, opacity: 0 }}
-                            whileInView={{ x: 0, opacity: 1 }}
-                            viewport={{ once: true, amount: 0.2 }}
-                            transition={{ duration: 0.8, ease: "easeOut" }}
-                        >
-                            <span className="text-[var(--forest-400)] uppercase tracking-widest text-sm font-bold block mb-4">For Teachers</span>
-                            <h2 className="text-4xl sm:text-5xl font-bold mb-6" style={{ fontFamily: 'var(--font-display)' }}>Empower your <span className="text-[var(--forest-400)] italic">classroom</span></h2>
-                            <p className="text-gray-400 text-lg mb-8 leading-relaxed">
-                                Transform environmental education with powerful tools to monitor, engage, and reward your students interactively.
-                            </p>
-
-                            <ul className="space-y-4 mb-10">
-                                {[
-                                    "Create and assign custom quizzes and challenges",
-                                    "Review & approve student eco-action submissions",
-                                    "Real-time progress tracking for every student",
-                                    "Class leaderboards and tournament management"
-                                ].map((item, i) => (
-                                    <li key={i} className="flex items-start gap-3">
-                                        <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
-                                        <span className="text-gray-300 font-medium">{item}</span>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <div className="flex flex-col sm:flex-row gap-4">
-                                <button onClick={onGetStarted} className="bg-[var(--forest-500)] text-white rounded-full px-8 py-3.5 font-semibold hover:bg-[var(--forest-400)] transition-colors text-center shadow-lg shadow-[var(--forest-500)]/20">
-                                    Join as Teacher
-                                </button>
-                                <button className="border border-white/20 text-white rounded-full px-8 py-3.5 font-semibold hover:bg-white/10 transition-colors text-center">
-                                    Learn More
-                                </button>
-                            </div>
-                        </motion.div>
-
-                        {/* Right Side: Mock Dashboard */}
-                        <motion.div
-                            initial={{ x: 60, opacity: 0 }}
-                            whileInView={{ x: 0, opacity: 1 }}
-                            viewport={{ once: true, amount: 0.2 }}
-                            transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-                            className="bg-gray-800 rounded-2xl border border-gray-700 shadow-2xl overflow-hidden"
-                        >
-                            {/* Fake header */}
-                            <div className="bg-gray-800/80 border-b border-gray-700 p-4 flex justify-between items-center backdrop-blur">
-                                <div className="flex items-center gap-3">
-                                    <div className="bg-[var(--forest-500)] w-8 h-8 rounded shrink-0" />
-                                    <div className="font-bold text-sm tracking-wide">Classroom Dashboard</div>
-                                </div>
-                                <div className="flex gap-4 items-center">
-                                    <div className="relative">
-                                        <div className="w-2 h-2 rounded-full bg-red-500 absolute -top-1 -right-1" />
-                                        <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Fake content */}
-                            <div className="p-6 pb-8">
-                                <div className="grid grid-cols-3 gap-4 mb-6">
-                                    <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 text-center">
-                                        <div className="text-gray-400 text-xs mb-1 font-medium">Students</div>
-                                        <div className="text-2xl font-bold">28</div>
-                                    </div>
-                                    <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 text-center">
-                                        <div className="text-gray-400 text-xs mb-1 font-medium">Reviews</div>
-                                        <div className="text-2xl font-bold text-amber-400">5</div>
-                                    </div>
-                                    <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 text-center">
-                                        <div className="text-gray-400 text-xs mb-1 font-medium">Class Avg</div>
-                                        <div className="text-2xl font-bold text-[var(--forest-400)]">78%</div>
-                                    </div>
-                                </div>
-
-                                <div className="mb-6 h-[80px] flex items-end justify-between px-2 gap-2 opacity-60">
-                                    <div className="w-full bg-[var(--forest-500)]/80 rounded-t-sm h-[30%]" />
-                                    <div className="w-full bg-[var(--forest-500)]/80 rounded-t-sm h-[60%]" />
-                                    <div className="w-full bg-[var(--forest-500)]/80 rounded-t-sm h-[45%]" />
-                                    <div className="w-full bg-[var(--forest-500)]/80 rounded-t-sm h-[80%]" />
-                                    <div className="w-full bg-[var(--forest-500)]/80 rounded-t-sm h-[50%]" />
-                                    <div className="w-full bg-[var(--forest-500)]/80 rounded-t-sm h-[90%]" />
-                                    <div className="w-full bg-[var(--forest-500)]/80 rounded-t-sm h-[75%]" />
-                                </div>
-
-                                <div>
-                                    <h4 className="text-xs tracking-wider text-gray-500 font-bold uppercase mb-4">Recent Submissions</h4>
-                                    <div className="space-y-3">
-                                        {[
-                                            { name: 'Sarah M.', task: 'Compost Setup', status: 'PENDING', bg: 'bg-[var(--forest-400)]/10 text-[var(--forest-400)] border-[var(--forest-400)]/20' },
-                                            { name: 'James K.', task: 'Recycle Sort', status: 'APPROVED', bg: 'bg-[var(--forest-500)]/10 text-[var(--forest-500)] border-[var(--forest-500)]/20' },
-                                            { name: 'Priya R.', task: 'Energy Audit', status: 'APPROVED', bg: 'bg-[var(--forest-500)]/10 text-[var(--forest-500)] border-[var(--forest-500)]/20' }
-                                        ].map((sub, i) => (
-                                            <div key={i} className="bg-gray-900 p-3 rounded-xl border border-gray-700 flex justify-between items-center">
-                                                <div>
-                                                    <div className="text-sm font-bold text-white mb-0.5">{sub.name}</div>
-                                                    <div className="text-xs text-gray-400">{sub.task}</div>
-                                                </div>
-                                                <div className={`text-[10px] uppercase font-bold px-2 py-1 rounded-full border ${sub.bg}`}>
-                                                    {sub.status}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        </motion.div>
-                    </div>
-                </div>
-            </section>
-
-            {/* 6. CTA Banner */}
-            <section className="py-20 relative overflow-hidden bg-gradient-to-r from-[var(--forest-700)] to-[var(--forest-600)]">
-                <div className="absolute top-0 right-1/4 w-96 h-96 bg-white/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-                <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-white/10 blur-3xl rounded-full -translate-x-1/2 translate-y-1/2 pointer-events-none" />
-
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-                    <motion.div
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, amount: 0.15 }}
-                        variants={fadeUp}
-                    >
-                        <h2 className="text-white text-4xl sm:text-5xl font-bold mb-6 tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>Ready to start your eco-journey?</h2>
-                        <p className="text-[var(--forest-100)] text-lg sm:text-xl mb-10 max-w-2xl mx-auto">
-                            Join 50,000+ students making a real difference. Learn, play, and protect the planet today.
-                        </p>
-                        <button onClick={onGetStarted} className="bg-white text-[var(--forest-600)] font-bold rounded-full px-10 py-4 text-lg hover:shadow-xl hover:scale-105 transition-all shadow-lg active:scale-95">
-                            Get Started Free →
-                        </button>
-                    </motion.div>
-                </div>
-            </section>
-
-            {/* 7. Footer */}
-            <footer className="bg-gray-900 text-white py-16">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10 lg:gap-8 mb-16">
-                        <div className="lg:col-span-2">
-                            <div className="flex items-center gap-2 mb-4">
-                                <div className="bg-[var(--forest-600)] rounded-full p-1.5 flex items-center justify-center">
-                                    <Leaf className="w-5 h-5 text-white" />
-                                </div>
-                                <span className="text-2xl font-bold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly</span>
-                            </div>
-                            <p className="text-gray-400 text-sm max-w-sm">
-                                The gamified environmental science learning platform that turns education into impactful real-world actions.
-                            </p>
-                        </div>
-
-                        <div className="lg:col-span-1 border-gray-800">
-                            <h4 className="font-semibold text-lg mb-4">Platform</h4>
-                            <ul className="space-y-3">
-                                <li><button onClick={() => scrollToSection('features')} className="text-gray-400 hover:text-white transition-colors text-sm">Features</button></li>
-                                <li><button onClick={() => scrollToSection('how-it-works')} className="text-gray-400 hover:text-white transition-colors text-sm">How it Works</button></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Pricing</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Security</a></li>
-                            </ul>
-                        </div>
-
-                        <div className="lg:col-span-1">
-                            <h4 className="font-semibold text-lg mb-4">Learn</h4>
-                            <ul className="space-y-3">
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Student Guide</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Teacher Guide</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Admin Guide</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">API Docs</a></li>
-                            </ul>
-                        </div>
-
-                        <div className="lg:col-span-1">
-                            <h4 className="font-semibold text-lg mb-4">Company</h4>
-                            <ul className="space-y-3">
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">About</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Blog</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Careers</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Press</a></li>
-                            </ul>
-                        </div>
-
-                        <div className="lg:col-span-1">
-                            <h4 className="font-semibold text-lg mb-4">Legal</h4>
-                            <ul className="space-y-3">
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Privacy Policy</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Terms of Service</a></li>
-                                <li><a href="#" className="text-gray-400 hover:text-white transition-colors text-sm">Cookie Policy</a></li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-                        <p className="text-gray-500 text-sm">
-                            © 2026 EcoAlly. Making the planet greener, one student at a time.
-                        </p>
-                        <div className="flex gap-4">
-                            <a href="#" className="text-gray-500 hover:text-white transition-colors"><Globe className="w-5 h-5" /></a>
-                            <a href="#" className="text-gray-500 hover:text-white transition-colors"><Mail className="w-5 h-5" /></a>
-                        </div>
-                    </div>
-                </div>
-            </footer>
-            {/* Demo Video Modal */}
-            {isDemoOpen && (
-                <div
-                    className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm"
-                    onClick={() => setIsDemoOpen(false)}
-                >
-                    <div
-                        className="relative w-full max-w-4xl mx-4 rounded-2xl overflow-hidden shadow-2xl bg-black"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <button
-                            onClick={() => setIsDemoOpen(false)}
-                            className="absolute top-3 right-3 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors"
-                            aria-label="Close demo"
-                        >
-                            <X className="w-5 h-5" />
-                        </button>
-                        <video
-                            src="/demo.mp4"
-                            controls
-                            autoPlay
-                            className="w-full max-h-[80vh] object-contain"
-                        />
-                    </div>
-                </div>
-            )}
+      {/* Header */}
+      <header className="eco-nav" data-scrolled={scrolled}>
+        <div className="eco-nav__bar">
+          <button type="button" className="eco-brand" onClick={() => go("top")} aria-label="EcoAlly, back to top">
+            <LeafMark />
+            <span>EcoAlly</span>
+          </button>
+          <nav className="eco-nav__links" aria-label="Page sections">
+            <RollLink label="Features" onClick={() => go("features")} />
+            <RollLink label="How it works" onClick={() => go("how-it-works")} />
+            <RollLink label="For teachers" onClick={() => go("for-teachers")} />
+          </nav>
+          <div className="eco-nav__actions">
+            <RollLink label="Sign in" onClick={leave(onLogin)} />
+            <button type="button" className="eco-btn eco-btn--sm" onClick={leave(onGetStarted)}>Create account</button>
+          </div>
+          <button type="button" className="eco-menu-btn" onClick={openMenu} aria-label="Open menu" aria-haspopup="dialog">
+            <Menu size={20} />
+          </button>
         </div>
-    );
+      </header>
+
+      <dialog className="eco-menu" ref={menuRef} aria-label="Menu">
+        <div className="eco-menu__inner">
+          <div className="eco-menu__top">
+            <span className="eco-brand"><LeafMark /><span>EcoAlly</span></span>
+            <button type="button" className="eco-menu__close" onClick={() => menuRef.current?.close()} aria-label="Close menu">
+              <X size={20} />
+            </button>
+          </div>
+          <nav aria-label="Page sections">
+            <button type="button" onClick={() => go("features")}>Features</button>
+            <button type="button" onClick={() => go("how-it-works")}>How it works</button>
+            <button type="button" onClick={() => go("for-teachers")}>For teachers</button>
+          </nav>
+          <div className="eco-menu__cta">
+            <button type="button" className="eco-btn" onClick={leave(onGetStarted)}>Create account</button>
+            <button type="button" className="eco-btn eco-btn--ghost eco-btn--light" onClick={leave(onLogin)}>Sign in</button>
+          </div>
+        </div>
+      </dialog>
+
+      <main id="main">
+        {/* 1. Hero */}
+        <section className="eco-hero" id="top" aria-labelledby="hero-title">
+          <div className="eco-hero__stage">
+            <div className="eco-hero__copy">
+              <h1 id="hero-title" className="eco-rise" style={{ ["--i" as any]: 0 }}>
+                Learn about the planet by looking after it.
+              </h1>
+              <p className="eco-lede eco-rise" style={{ ["--i" as any]: 1 }}>
+                EcoAlly is a learning platform for schools. Students take quizzes, do real eco challenges outdoors,
+                upload photo proof and earn points. Teachers see the whole class at a glance.
+              </p>
+              <div className="eco-hero__actions eco-rise" style={{ ["--i" as any]: 2 }}>
+                <button type="button" className="eco-btn" onClick={leave(onGetStarted)}>Start learning</button>
+                <button type="button" className="eco-btn eco-btn--ghost" onClick={openDemo}>
+                  <span className="eco-play" aria-hidden="true"><Play size={13} fill="currentColor" /></span>
+                  Watch the demo
+                </button>
+              </div>
+              <ul className="eco-hero__facts eco-rise" style={{ ["--i" as any]: 3 }} aria-label="What students get">
+                <li>Eco-points</li>
+                <li>Badges</li>
+                <li>Daily streaks</li>
+                <li>Class leaderboard</li>
+              </ul>
+            </div>
+
+            <figure className="eco-hero__frame eco-rise" style={{ ["--i" as any]: 2 }}>
+              <Photo k="seedling" sizes="(min-width: 60rem) 45vw, 92vw" eager />
+              <figcaption className="eco-hero__tag"><b aria-hidden="true">+</b>Challenge approved: 50 points</figcaption>
+            </figure>
+
+            <p className="eco-hero__word" aria-hidden="true">EcoAlly</p>
+
+            <div className="eco-hero__after" aria-hidden="true">
+              <p>Small actions add up when the whole class does them.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Statement */}
+        <section className="eco-statement" aria-label="What EcoAlly does">
+          <figure className="eco-float eco-float--a" data-speed="1.4"><Photo k="kids-seedling" sizes="14rem" /></figure>
+          <figure className="eco-float eco-float--b" data-speed="0.7"><Photo k="monarch" sizes="10rem" /></figure>
+          <figure className="eco-float eco-float--c" data-speed="1.1"><Photo k="beach" sizes="15rem" /></figure>
+          <figure className="eco-float eco-float--d" data-speed="1.8"><Photo k="bee" sizes="9rem" /></figure>
+          <div className="eco-wrap">
+            <p className="eco-statement__text">
+              Every quiz answered, every seedling planted and every bag of litter picked up turns into
+              <em> points, badges and a place on the class board.</em> EcoAlly turns what students learn into
+              things they do.
+            </p>
+          </div>
+        </section>
+
+        {/* 3. Features stage */}
+        <section className="eco-features" id="features" aria-labelledby="features-title">
+          <div className="eco-features__head">
+            <div className="eco-wrap">
+              <h2 id="features-title" className="eco-display">Five ways to learn, one place to count it.</h2>
+              <p className="eco-lede">Everything a student does in EcoAlly earns progress you can see.</p>
+            </div>
+          </div>
+          <div className="eco-features__track">
+            <div className="eco-features__stage">
+              {FEATURES.map((f) => (
+                <article className="eco-feature" data-tone={f.tone} key={f.name}>
+                  <div className="eco-feature__text">
+                    <h3 className="eco-feature__name">{f.name}</h3>
+                    <p className="eco-feature__desc">{f.desc}</p>
+                    <ul className="eco-feature__list">
+                      {f.tags.map((t) => <li key={t}>{t}</li>)}
+                    </ul>
+                  </div>
+                  <figure className="eco-feature__photo">
+                    <Photo k={f.photo} sizes="(min-width: 48rem) 45vw, 92vw" />
+                  </figure>
+                </article>
+              ))}
+              <div className="eco-features__dots" aria-hidden="true">
+                {FEATURES.map((f) => <span key={f.name} />)}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Steps */}
+        <section className="eco-steps" id="how-it-works" aria-labelledby="steps-title">
+          <div className="eco-wrap eco-steps__grid">
+            <div className="eco-steps__aside">
+              <h2 id="steps-title" className="eco-display">From sign-up to the school yard.</h2>
+              <figure className="eco-steps__photo">
+                <Photo k="planting" sizes="(min-width: 60rem) 40vw, 92vw" />
+              </figure>
+            </div>
+            <div className="eco-steps__list">
+            <div className="eco-steps__rail" aria-hidden="true"><span /></div>
+            <ol>
+              {STEPS.map((s, i) => (
+                <li className="eco-step" key={s.title}>
+                  <span className="eco-step__dot" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <h3>{s.title}</h3>
+                    <p>{s.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. Teachers */}
+        <section className="eco-teach" id="for-teachers" aria-labelledby="teach-title">
+          <div className="eco-wrap eco-teach__grid">
+            <div className="eco-teach__aside">
+              <h2 id="teach-title" className="eco-display">Built for the teacher at the front of the room.</h2>
+              <p className="eco-lede">
+                Set the work, check the proof and see who needs a nudge, all from one dashboard.
+              </p>
+              <div className="eco-teach__actions">
+                <button type="button" className="eco-btn" onClick={leave(onGetStarted)}>Join as a teacher</button>
+                <button type="button" className="eco-btn eco-btn--ghost eco-btn--light" onClick={leave(onLogin)}>Sign in</button>
+              </div>
+            </div>
+
+            <ul className="eco-cards">
+              <li className="eco-card" style={{ ["--i" as any]: 0 }}>
+                <h3>Create quizzes and challenges</h3>
+                <p>Write your own questions, assign challenges to a class and share learning materials.</p>
+                <div className="eco-mock" aria-hidden="true">
+                  <strong>Which bin does a clean glass jar go in?</strong>
+                  <div className="eco-mock__opt">General waste</div>
+                  <div className="eco-mock__opt is-right">Glass recycling</div>
+                  <div className="eco-mock__opt">Compost</div>
+                </div>
+              </li>
+              <li className="eco-card" style={{ ["--i" as any]: 1 }}>
+                <h3>Review photo proof</h3>
+                <p>Students upload a photo for each challenge. Approve it and the points are added straight away.</p>
+                <div className="eco-mock" aria-hidden="true">
+                  {(["litter", "kids-dig", "beach"] as PhotoKey[]).map((k, i) => (
+                    <div className="eco-mock__row" key={k}>
+                      <img className="eco-mock__thumb" src={src(k, 800)} alt="" loading="lazy" width={52} height={52} />
+                      <span style={{ flex: 1 }}>{["Street clean-up", "Plant a tree", "Beach clean-up"][i]}</span>
+                      <span className={`eco-mock__pill ${i ? "eco-mock__pill--ok" : ""}`}>{i ? "Approved" : "To review"}</span>
+                    </div>
+                  ))}
+                </div>
+              </li>
+              <li className="eco-card" style={{ ["--i" as any]: 2 }}>
+                <h3>Track every student</h3>
+                <p>See module completion, points and streaks for each student, and download reports for the class.</p>
+                <div className="eco-mock" aria-hidden="true">
+                  {[["Waste and recycling", 82], ["Water", 64], ["Wildlife", 47]].map(([t, v]) => (
+                    <div className="eco-mock__row" key={t as string}>
+                      <span style={{ width: "9.5rem" }}>{t}</span>
+                      <span className="eco-mock__bar"><span style={{ width: `${v}%` }} /></span>
+                    </div>
+                  ))}
+                </div>
+              </li>
+              <li className="eco-card" style={{ ["--i" as any]: 3 }}>
+                <h3>Run the class leaderboard</h3>
+                <p>A little friendly competition keeps the class coming back for the next challenge.</p>
+                <div className="eco-mock" aria-hidden="true">
+                  {["Team Fern", "Team River", "Team Sun"].map((t, i) => (
+                    <div className="eco-mock__row" key={t}>
+                      <span><strong>{i + 1}</strong>&nbsp;&nbsp;{t}</span>
+                      <span className="eco-mock__pill">{["1st", "2nd", "3rd"][i]}</span>
+                    </div>
+                  ))}
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        {/* 6. Photo wall */}
+        <section className="eco-wall" aria-labelledby="wall-title">
+          <div className="eco-wrap">
+            <h2 id="wall-title" className="eco-display">The best lessons happen outside.</h2>
+          </div>
+          <ul className="eco-wall__list">
+            {WALL.map((t, i) => (
+              <React.Fragment key={t.k}>
+                {i === WALL.length / 2 && <li className="eco-wall__break" aria-hidden="true" />}
+                <li className="eco-tile" data-shape={t.shape}>
+                  <figure>
+                    <Photo k={t.k} sizes="24rem" />
+                    <figcaption>{t.cap}</figcaption>
+                  </figure>
+                </li>
+              </React.Fragment>
+            ))}
+          </ul>
+        </section>
+
+        {/* 7. Finale */}
+        <section className="eco-finale" aria-labelledby="finale-title">
+          <div className="eco-wrap">
+            <div className="eco-finale__card">
+              <h2 id="finale-title" className="eco-display">Bring EcoAlly to your class.</h2>
+              <p className="eco-lede">Create a free account as a student, a teacher or a school admin and start with your first quiz today.</p>
+              <div className="eco-finale__actions">
+                <button type="button" className="eco-btn eco-btn--dark" onClick={leave(onGetStarted)}>Create account</button>
+                <button type="button" className="eco-btn eco-btn--ghost" onClick={leave(onLogin)}>Sign in</button>
+              </div>
+              <figure className="eco-finale__photo"><Photo k="sunforest" sizes="26rem" /></figure>
+            </div>
+          </div>
+          <svg className="eco-wordmark" viewBox="0 0 1000 250" aria-hidden="true" focusable="false">
+            <text x="8" y="196" textLength="960" lengthAdjust="spacingAndGlyphs" fontSize="250" fill="currentColor">EcoAlly</text>
+          </svg>
+        </section>
+      </main>
+
+      <footer className="eco-foot">
+        <div className="eco-wrap">
+          <div className="eco-foot__grid">
+            <div>
+              <span className="eco-brand"><LeafMark /><span>EcoAlly</span></span>
+              <p style={{ marginTop: "1rem", maxWidth: "22rem", lineHeight: 1.55 }}>
+                Environmental learning for schools: quizzes, real-world challenges and rewards, with a dashboard for teachers.
+              </p>
+            </div>
+            <div>
+              <h3>Explore</h3>
+              <ul>
+                <li><button type="button" className="eco-link" onClick={() => go("features")}>Features</button></li>
+                <li><button type="button" className="eco-link" onClick={() => go("how-it-works")}>How it works</button></li>
+                <li><button type="button" className="eco-link" onClick={() => go("for-teachers")}>For teachers</button></li>
+              </ul>
+            </div>
+            <div>
+              <h3>Account</h3>
+              <ul>
+                <li><button type="button" className="eco-link" onClick={leave(onGetStarted)}>Create account</button></li>
+                <li><button type="button" className="eco-link" onClick={leave(onLogin)}>Sign in</button></li>
+              </ul>
+            </div>
+            <div>
+              <h3>About</h3>
+              <ul>
+                <li><button type="button" className="eco-link" onClick={openDemo}>Watch the demo</button></li>
+                <li><button type="button" className="eco-link" onClick={() => openDialog(creditsRef.current)}>Photo credits</button></li>
+                <li><a href="https://github.com/kalyanram003/EcoAlly" target="_blank" rel="noreferrer">Source code on GitHub</a></li>
+              </ul>
+            </div>
+          </div>
+          <p className="eco-foot__bottom">© {new Date().getFullYear()} EcoAlly.</p>
+        </div>
+      </footer>
+
+      {/* Phone action bar */}
+      <div className="eco-bar" data-hidden={barHidden}>
+        <button type="button" className="eco-btn" onClick={leave(onGetStarted)}>Start learning</button>
+        <button type="button" className="eco-btn eco-btn--ghost eco-btn--light" onClick={leave(onLogin)}>Sign in</button>
+      </div>
+
+      <dialog className="eco-dialog eco-dialog--video" ref={demoRef} aria-label="EcoAlly demo video">
+        <button type="button" className="eco-dialog__close" onClick={() => demoRef.current?.close()} aria-label="Close the demo">
+          <X size={20} />
+        </button>
+        <video src="/demo.mp4" controls preload="none" playsInline />
+      </dialog>
+
+      <dialog className="eco-dialog" ref={creditsRef} aria-labelledby="credits-title">
+        <button type="button" className="eco-dialog__close" onClick={() => creditsRef.current?.close()} aria-label="Close photo credits">
+          <X size={20} />
+        </button>
+        <div className="eco-credits">
+          <h2 id="credits-title">Photo credits</h2>
+          <p>All photos come from Wikimedia Commons and are used under the licence shown. They have been resized and converted to WebP.</p>
+          <ul>
+            {CREDIT_ORDER.map((k) => {
+              const p = photos[k];
+              return (
+                <li key={k}>
+                  <img src={src(k, 800)} alt="" loading="lazy" width={56} height={56} />
+                  <span>
+                    {p.title.replace(/\.(jpe?g|png)$/i, "")} by {p.author || "unknown author"},{" "}
+                    {LICENCE_URL[p.license] ? (
+                      <a href={LICENCE_URL[p.license]} target="_blank" rel="noreferrer license">{p.license}</a>
+                    ) : (
+                      p.license
+                    )}
+                    .{" "}
+                    <a href={p.source} target="_blank" rel="noreferrer">Source</a>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </dialog>
+    </div>
+  );
 };

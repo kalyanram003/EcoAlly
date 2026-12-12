@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import React from "react";
 import { Users, BarChart3, Trophy, FileText, Settings, LogOut, ClipboardCheck, Brain } from "lucide-react";
 
@@ -26,52 +27,55 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
     ];
 
     return (
-        <div
-            className="hidden lg:flex flex-col h-[calc(100vh-var(--header-height))] sticky bg-white border-r border-[var(--border)] overflow-y-auto sidebar-scroll"
+        <aside
+            className="hidden lg:flex flex-col h-[calc(100vh-var(--header-height))] sticky bg-[var(--canopy)] text-white overflow-y-auto sidebar-scroll shrink-0"
             style={{ width: 'var(--sidebar-width)', top: 'var(--header-height)' }}
         >
-
-            {/* NAV ITEMS */}
-            <nav className="flex-1 px-2 py-4 space-y-1">
-                <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-3">
-                    Dashboard Menu
-                </div>
-                {menuItems.map((item) => (
-                    <button
-                        key={item.id}
-                        onClick={() => setActiveSection(item.id as any)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium cursor-pointer transition-colors ${activeSection === item.id
-                            ? "bg-[var(--forest-50)] text-[var(--forest-700)] font-semibold border-l-2 border-[var(--forest-600)] pl-[10px]"
-                            : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                            }`}
-                    >
-                        <item.icon className={`w-5 h-5 ${activeSection === item.id ? "text-[var(--forest-600)]" : "text-gray-400"}`} />
-                        {item.label}
-                    </button>
-                ))}
+            <nav className="flex-1 px-3 py-5 space-y-1" aria-label="Teacher dashboard">
+                <div className="text-sm font-semibold text-white/60 mb-3 px-3.5">Dashboard</div>
+                {menuItems.map((item) => {
+                    const active = activeSection === item.id;
+                    return (
+                        <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setActiveSection(item.id as any)}
+                            aria-current={active ? "page" : undefined}
+                            className={`relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-[0.95rem] font-medium transition-colors ${active ? "text-[var(--ink)]" : "text-white/80 hover:text-white hover:bg-white/[0.06]"}`}
+                        >
+                            {active && (
+                                <motion.span
+                                    layoutId="teacher-pill"
+                                    className="absolute inset-0 rounded-full bg-[var(--sun)]"
+                                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                                />
+                            )}
+                            <item.icon className="relative w-5 h-5" />
+                            <span className="relative">{item.label}</span>
+                        </button>
+                    );
+                })}
             </nav>
 
-            {/* BOTTOM SECTION */}
-            <div className="p-4 mt-auto border-t border-gray-100">
-                <div className="flex items-center gap-3 bg-gray-50 p-3 rounded-xl mb-4">
-                    <div className="w-10 h-10 rounded-full bg-[var(--forest-600)] flex items-center justify-center text-white font-bold shrink-0">
+            <div className="p-4 mt-auto border-t border-white/10">
+                <div className="flex items-center gap-3 bg-white/[0.06] ring-1 ring-white/10 p-3 mb-3" style={{ borderRadius: 'var(--leaf)' }}>
+                    <div className="w-10 h-10 rounded-full bg-[var(--sun)] text-[var(--ink)] flex items-center justify-center font-bold shrink-0">
                         {currentUser?.firstName?.charAt(0).toUpperCase() ?? currentUser?.username?.charAt(0).toUpperCase() ?? 'T'}
                     </div>
                     <div className="overflow-hidden">
-                        <p className="text-sm font-semibold text-gray-900 truncate">Teacher Account</p>
-                        <p className="text-xs text-gray-500 truncate">Admin Access</p>
+                        <p className="text-sm font-semibold truncate">{currentUser?.firstName ? `${currentUser.firstName} ${currentUser.lastName ?? ''}`.trim() : 'Teacher account'}</p>
+                        <p className="text-xs text-white/65 truncate">{currentUser?.userType === 'admin' ? 'School admin' : 'Teacher'}</p>
                     </div>
                 </div>
-
-                {/* We rely on WebHeader to logout, but providing UI consistency with SidebarNav */}
                 <button
-                    className="flex items-center w-full gap-2 text-gray-500 hover:text-red-500 text-sm font-medium transition-colors mb-2 px-1"
+                    type="button"
+                    className="flex items-center w-full gap-2 text-white/70 hover:text-[var(--sun)] text-sm font-medium transition-colors min-h-11 px-1"
                     onClick={() => onLogout?.()}
                 >
                     <LogOut className="w-4 h-4" />
-                    <span>Log Out</span>
+                    <span>Log out</span>
                 </button>
             </div>
-        </div>
+        </aside>
     );
 };

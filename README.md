@@ -25,8 +25,10 @@ EcoAlly seeks to instill lifelong sustainable habits and promote environmental s
 
 ### Frontend
 - **Framework:** React 18 + Vite
-- **Styling:** Tailwind CSS + Radix UI Primitives 
-- **Animations:** Framer Motion
+- **Styling:** Tailwind CSS v4 + Radix UI Primitives, with an EcoAlly design system in `src/styles/globals.css` (palette, type, leaf shape)
+- **Typeface:** Bricolage Grotesque (self-hosted variable font)
+- **Animations:** GSAP (ScrollTrigger, SplitText) and Lenis on the landing page, Framer Motion inside the app
+- **Photos:** openly licensed photos from Wikimedia Commons, credited in the site footer ("Photo credits")
 - **Data Visualization:** Recharts
 - **State Management & Forms:** React Hook Form
 

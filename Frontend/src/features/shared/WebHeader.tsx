@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { Leaf, Flame, Coins, Bell, Menu, X } from "lucide-react";
+import { Flame, Coins, Bell, Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { LeafMark } from "../auth/AuthAside";
 
 interface WebHeaderProps {
     activeTab: string;
@@ -11,12 +12,22 @@ interface WebHeaderProps {
     currentUser: any;
 }
 
+const TITLES: Record<string, string> = {
+    home: "Home",
+    quiz: "Quizzes",
+    challenges: "Challenges",
+    materials: "Learning materials",
+    ecomap: "Eco Map",
+    awakemap: "Awake Map",
+    ranking: "Leaderboard",
+    profile: "Profile",
+};
+
 export const WebHeader: React.FC<WebHeaderProps> = ({
     activeTab,
     setActiveTab,
     userPoints,
     currentStreak,
-    onLogout,
     currentUser,
 }) => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -31,7 +42,7 @@ export const WebHeader: React.FC<WebHeaderProps> = ({
         { id: "home", label: "Home" },
         { id: "quiz", label: "Quizzes" },
         { id: "challenges", label: "Challenges" },
-        { id: "ecomap", label: "EcoMap" },
+        { id: "ecomap", label: "Eco Map" },
         { id: "awakemap", label: "Awake Map" },
         { id: "ranking", label: "Leaderboard" },
         { id: "profile", label: "Profile" },
@@ -40,68 +51,62 @@ export const WebHeader: React.FC<WebHeaderProps> = ({
     return (
         <>
             <header
-                className="bg-white border-b border-[var(--border)] shadow-[var(--shadow-xs)] sticky top-0 z-40"
-                style={{ height: 'var(--header-height)' }}
+                className="sticky top-0 z-40 bg-[var(--paper)]/85 backdrop-blur-md border-b border-[var(--border-light)]"
+                style={{ height: "var(--header-height)" }}
             >
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-4">
-
-                    {/* LEFT: Logo */}
-                    <div
-                        className="flex items-center gap-2 cursor-pointer"
-                        onClick={() => setActiveTab("home")}
-                    >
-                        <div className="bg-[var(--forest-600)] rounded-full p-1 flex items-center justify-center">
-                            <Leaf className="w-4 h-4 text-white" />
-                        </div>
-                        <span className="font-bold text-gray-900 tracking-tight">EcoAlly</span>
-                    </div>
-
-                    {/* CENTER: Nav Links (lg+ only) */}
-                    <nav className="hidden lg:flex flex-1 justify-center space-x-8">
-                        {navLinks.map((link) => (
-                            <button
-                                key={link.id}
-                                onClick={() => setActiveTab(link.id)}
-                                className={`text-sm h-14 border-b-2 px-1 transition-colors ${activeTab === link.id
-                                    ? "border-[var(--forest-600)] text-[var(--forest-600)] font-semibold"
-                                    : "border-transparent text-gray-500 hover:text-gray-800"
-                                    }`}
-                            >
-                                {link.label}
-                            </button>
-                        ))}
-                    </nav>
-
-                    {/* Hamburger — visible on all non-desktop screens */}
+                <div className="px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-4">
                     <button
-                        className="flex lg:hidden p-2 text-gray-500 hover:text-gray-800 rounded-lg hover:bg-gray-100 transition-colors"
-                        onClick={() => setMobileMenuOpen(prev => !prev)}
-                        aria-label="Toggle menu"
+                        type="button"
+                        className="flex items-center gap-2.5 rounded-full pr-2"
+                        onClick={() => setActiveTab("home")}
+                        aria-label="EcoAlly home"
                     >
-                        {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                        <LeafMark className="w-9 h-9" />
+                        <span className="text-xl text-gray-900" style={{ fontFamily: "var(--font-display)" }}>EcoAlly</span>
                     </button>
 
-                    {/* RIGHT: Badges and Profile */}
-                    <div className="flex items-center gap-3">
-                        <div className="hidden sm:flex items-center gap-1.5 bg-orange-50 text-orange-500 rounded-full px-2.5 py-1 text-sm font-semibold">
+                    <AnimatePresence mode="wait">
+                        <motion.h1
+                            key={activeTab}
+                            initial={{ y: 14, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={{ y: -14, opacity: 0 }}
+                            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                            className="hidden lg:block flex-1 text-2xl text-gray-900 ml-[calc(var(--sidebar-width)-11rem)]"
+                            style={{ fontFamily: "var(--font-display)" }}
+                        >
+                            {TITLES[activeTab] ?? ""}
+                        </motion.h1>
+                    </AnimatePresence>
+
+                    <div className="flex items-center gap-2 sm:gap-3">
+                        <div className="hidden sm:flex items-center gap-1.5 bg-[var(--monarch)]/12 text-[#9c3f1a] rounded-full px-3 py-1.5 text-sm font-semibold" title="Day streak">
                             <Flame className="w-4 h-4" />
                             <span>{currentStreak}</span>
                         </div>
-
-                        <div className="hidden sm:flex items-center gap-1.5 bg-[var(--forest-50)] text-[var(--forest-600)] rounded-full px-2.5 py-1 text-sm font-semibold">
+                        <div className="hidden sm:flex items-center gap-1.5 bg-[var(--sun)] text-[var(--ink)] rounded-full px-3 py-1.5 text-sm font-semibold" title="Eco-points">
                             <Coins className="w-4 h-4" />
                             <span>{userPoints.toLocaleString()}</span>
                         </div>
-
-                        <button className="text-gray-400 hover:text-gray-700 mx-1">
+                        <button type="button" className="w-10 h-10 grid place-items-center rounded-full text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors" aria-label="Notifications">
                             <Bell className="w-5 h-5" />
                         </button>
-
                         <button
+                            type="button"
                             onClick={() => setActiveTab("profile")}
-                            className="w-8 h-8 rounded-full bg-[var(--forest-600)] text-white flex items-center justify-center text-sm font-bold shadow-sm hover:ring-2 hover:ring-[var(--forest-600)] hover:ring-offset-2 transition-all"
+                            className="w-10 h-10 rounded-full bg-[var(--canopy)] text-[var(--sun)] grid place-items-center text-base font-bold hover:ring-2 hover:ring-[var(--fern)] hover:ring-offset-2 transition-all"
+                            aria-label="Open your profile"
                         >
                             {getInitial()}
+                        </button>
+                        <button
+                            type="button"
+                            className="flex lg:hidden w-10 h-10 items-center justify-center rounded-full bg-[var(--canopy)] text-white"
+                            onClick={() => setMobileMenuOpen((prev) => !prev)}
+                            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                            aria-expanded={mobileMenuOpen}
+                        >
+                            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                         </button>
                     </div>
                 </div>
@@ -109,27 +114,30 @@ export const WebHeader: React.FC<WebHeaderProps> = ({
 
             <AnimatePresence>
                 {mobileMenuOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
-                        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                        className="block lg:hidden fixed left-0 right-0 bg-white border-b border-[var(--border)] shadow-lg z-30 p-3"
-                        style={{ top: 'var(--header-height)' }}
+                    <motion.nav
+                        initial={{ clipPath: "circle(0% at 95% 0%)" }}
+                        animate={{ clipPath: "circle(150% at 95% 0%)" }}
+                        exit={{ clipPath: "circle(0% at 95% 0%)" }}
+                        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                        className="block lg:hidden fixed left-0 right-0 bottom-0 bg-[var(--canopy)] z-30 px-5 py-6 overflow-y-auto"
+                        style={{ top: "var(--header-height)" }}
+                        aria-label="Main"
                     >
-                        {navLinks.map(link => (
-                            <button
+                        {navLinks.map((link, i) => (
+                            <motion.button
                                 key={link.id}
+                                type="button"
+                                initial={{ y: 24, opacity: 0 }}
+                                animate={{ y: 0, opacity: 1 }}
+                                transition={{ delay: 0.05 + i * 0.03 }}
                                 onClick={() => { setActiveTab(link.id); setMobileMenuOpen(false); }}
-                                className={`block w-full text-left px-4 py-3 rounded-xl text-sm font-medium mb-1 transition-colors ${activeTab === link.id
-                                        ? 'bg-[var(--forest-50)] text-[var(--forest-700)] font-semibold'
-                                        : 'text-gray-600 hover:bg-gray-50'
-                                    }`}
+                                className={`block w-full text-left py-3 text-4xl border-b border-white/10 ${activeTab === link.id ? "text-[var(--sun)]" : "text-white"}`}
+                                style={{ fontFamily: "var(--font-display)" }}
                             >
                                 {link.label}
-                            </button>
+                            </motion.button>
                         ))}
-                    </motion.div>
+                    </motion.nav>
                 )}
             </AnimatePresence>
         </>

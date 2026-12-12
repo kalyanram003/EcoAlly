@@ -328,8 +328,8 @@ export default function App() {
   if (!isLoggedIn && showLanding) {
     return (
       <LandingPage
-        onGetStarted={() => setShowLanding(false)}
-        onLogin={() => setShowLanding(false)}
+        onGetStarted={() => { setAuthView("signup"); setShowLanding(false); }}
+        onLogin={() => { setAuthView("login"); setShowLanding(false); }}
       />
     );
   }

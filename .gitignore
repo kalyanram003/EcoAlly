@@ -91,3 +91,5 @@ env/
 # ml-service/models/
 
 guide.md
+# Local browser test artifacts
+.playwright-mcp/

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Leaf, Bell, Menu, X, ChevronDown, Users, BarChart3, Trophy, FileText, Settings, Brain, ClipboardCheck } from "lucide-react";
+import { LeafMark } from "../auth/AuthAside";
+import { Bell, Menu, X, ChevronDown, Users, BarChart3, Trophy, FileText, Settings, Brain, ClipboardCheck } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 interface TeacherWebHeaderProps {
@@ -50,20 +51,18 @@ export const TeacherWebHeader: React.FC<TeacherWebHeaderProps> = ({
 
     return (
         <header
-            className="bg-white border-b border-[var(--border)] shadow-[var(--shadow-xs)] sticky top-0 z-40"
+            className="bg-[var(--paper)]/85 backdrop-blur-md border-b border-[var(--border-light)] sticky top-0 z-40"
             style={{ height: 'var(--header-height)' }}
         >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
+            <div className="px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
 
                 {/* LEFT: Logo */}
                 <div
                     className="flex items-center gap-2 cursor-pointer"
                     onClick={() => setActiveSection("overview")}
                 >
-                    <div className="bg-[var(--forest-600)] rounded-full p-1 flex items-center justify-center">
-                        <Leaf className="w-4 h-4 text-white" />
-                    </div>
-                    <span className="font-bold text-gray-900 tracking-tight">EcoAlly Teacher</span>
+                    <LeafMark className="w-9 h-9" />
+                    <span className="text-xl text-gray-900" style={{ fontFamily: 'var(--font-display)' }}>EcoAlly <span className="text-[var(--fern)]">Teacher</span></span>
                 </div>
 
                 {/* RIGHT: Class Selector, Bell, Avatar, Mobile Menu */}
