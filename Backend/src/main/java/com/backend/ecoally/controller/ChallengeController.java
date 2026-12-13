@@ -15,8 +15,6 @@ import com.backend.ecoally.service.StreakService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -47,7 +45,6 @@ public class ChallengeController {
 
     @PostMapping
     @PreAuthorize("hasRole('TEACHER')")
-    @CacheEvict(value = "challenges", allEntries = true)
     public ResponseEntity<ApiResponse<Challenge>> createChallenge(
             @Valid @RequestBody CreateChallengeRequest request,
             @AuthenticationPrincipal User user) {
@@ -72,7 +69,6 @@ public class ChallengeController {
     }
 
     @GetMapping
-    @Cacheable(value = "challenges", key = "#user.userType.name()")
     public ResponseEntity<ApiResponse<List<Challenge>>> getAllChallenges(
             @AuthenticationPrincipal User user) {
         List<Challenge> challenges;
@@ -100,7 +96,6 @@ public class ChallengeController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('TEACHER')")
-    @CacheEvict(value = "challenges", allEntries = true)
     public ResponseEntity<ApiResponse<Challenge>> updateChallenge(
             @PathVariable Long id,
             @RequestBody CreateChallengeRequest request,
@@ -132,7 +127,6 @@ public class ChallengeController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('TEACHER')")
-    @CacheEvict(value = "challenges", allEntries = true)
     public ResponseEntity<ApiResponse<Void>> deleteChallenge(
             @PathVariable Long id,
             @AuthenticationPrincipal User user) {
