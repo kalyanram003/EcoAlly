@@ -33,11 +33,38 @@ EcoAlly seeks to instill lifelong sustainable habits and promote environmental s
 - **State Management & Forms:** React Hook Form
 
 ### Backend
-- **Framework:** Java Spring Boot (3.5.x)
-- **Database:** MongoDB (Spring Data MongoDB)
-- **Authentication:** Spring Security with JWT (JSON Web Tokens)
-- **Media Management:** Cloudinary (for challenge/quest photo uploads)
-- **Utilities:** Lombok, Maven
+- **Framework:** Java 21, Spring Boot 3.5 (Web, Security, Data JPA, Validation)
+- **Database:** PostgreSQL (Supabase in production), Hibernate 6
+- **Authentication:** Spring Security with JWT, role checks with `@PreAuthorize`
+- **Media:** Cloudinary (challenge photo uploads)
+- **Messaging (optional):** Apache Kafka, a `challenge-submissions` topic (3 partitions, keyed by student) with a dead-letter topic. Off in production (`kafka.enabled=false`).
+- **Cache (optional):** Redis leaderboard cache, 60 s TTL, evicted on every point change. Off in production (`spring.cache.type=none`).
+- **Tests:** JUnit 5, MockMvc, Testcontainers (PostgreSQL, Kafka, Redis), JaCoCo
+
+### ML service (EcoLens)
+- **Framework:** Python, FastAPI, PyTorch
+- **Model:** MobileNetV2 (ImageNet backbone) with a 2-class head (`irrelevant`, `plant`)
+- **Extras:** PlantNet species lookup, native-species bonus (1.5x points), anti-cheat heuristics (blank image, screenshot-sized with UI bands, clip-art colours, overexposed screen photo)
+
+## 🏗️ Architecture
+
+```
+React (Vercel) ──JWT──> Spring Boot API (Render) ──> PostgreSQL (Supabase)
+                               │  photo challenge
+                               ├──> Cloudinary (upload)
+                               └──> EcoLens /analyze (Render)
+                                      direct call with timeouts, or via Kafka when enabled
+```
+
+A photo submission is saved as `PROCESSING`. EcoLens returns `AUTO_APPROVED`, `AUTO_REJECTED` or
+`PENDING_REVIEW`. It only auto-decides when the challenge's `expectedCategory` is a class the
+model was trained on (`plant`) and the model is at least 90% confident; anything else goes to a
+teacher. If EcoLens is down or slow, the submission goes to teacher review.
+
+## 📊 Tests and results
+
+See [BENCHMARKS.md](BENCHMARKS.md): concurrency, security, SQL statements per request (before/after),
+Redis, Kafka, and the EcoLens evaluation on photos it never saw in training.
 
 ## 🛠️ Getting Started
 
@@ -45,7 +72,8 @@ EcoAlly seeks to instill lifelong sustainable habits and promote environmental s
 - [Node.js](https://nodejs.org/) (v18 or higher recommended)
 - [Java Development Kit (JDK) 21](https://adoptium.net/)
 - [Maven](https://maven.apache.org/)
-- Running MongoDB instance
+- PostgreSQL (or a Supabase project)
+- Docker (only to run the backend tests)
 - Cloudinary Account (for media uploads)
 
 ### Running the Backend
@@ -53,12 +81,36 @@ EcoAlly seeks to instill lifelong sustainable habits and promote environmental s
    ```bash
    cd Backend
    ```
-2. Configure your environment properties in `src/main/resources/application.properties` (e.g., MongoDB URI, application port, JWT secret, Cloudinary credentials).
+2. Set the environment variables (see `src/main/resources/application-prod.properties`):
+
+   | Variable | Purpose |
+   |---|---|
+   | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection |
+   | `JWT_SECRET` | Signing key for tokens |
+   | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Photo uploads |
+   | `ML_SERVICE_URL` | EcoLens base URL |
+   | `ML_CONNECT_TIMEOUT_MS`, `ML_READ_TIMEOUT_MS` | EcoLens timeouts (default 5000 / 30000) |
+   | `TEACHER_ACCESS_CODE` | Code a teacher must enter to sign up; empty = teacher sign-up closed |
+   | `ADMIN_ACCESS_CODE` | Same for admins; leave empty to keep admin sign-up closed |
+   | `CORS_ALLOWED_ORIGINS` | Comma-separated origins allowed to call the API |
+   | `KAFKA_BOOTSTRAP_SERVERS` | Only if Kafka is enabled |
 3. Start the Spring Boot application:
    ```bash
    ./mvnw spring-boot:run
    ```
    *(The backend typically runs on `http://localhost:8080`)*
+4. Run the tests (needs Docker; they start their own PostgreSQL, Kafka and Redis and never touch your database):
+   ```bash
+   ./mvnw test
+   ```
+
+### Running the ML service
+```bash
+cd ml-service
+pip install -r requirements-dev.txt
+uvicorn main:app --port 5000
+pytest -q                     # 20 tests
+```
 
 ### Running the Frontend
 1. Navigate to the `Frontend` directory:
