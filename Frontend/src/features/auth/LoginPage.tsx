@@ -281,42 +281,6 @@ export function LoginPage({ onLogin, onShowSignup }: LoginPageProps) {
               </p>
             </div>
           </div>
-
-          {/* Pre-filled Credentials Help */}
-          <div className="mt-6 bg-[var(--forest-50)] border border-[var(--sage-300)] rounded-xl p-4 text-gray-800">
-            <h3 className="font-medium mb-3">🧪 Test Credentials for {selectedRole?.charAt(0).toUpperCase() + (selectedRole?.slice(1) || "")}:</h3>
-
-            {/* Role-specific credentials */}
-            {selectedRole === "student" && (
-              <div className="bg-white rounded-lg p-3 border border-[var(--sage-300)]">
-                <div className="text-sm space-y-1 text-gray-700">
-                  <p><strong>Email:</strong> alex.johnson@email.com</p>
-                  <p><strong>Password:</strong> EcoAlly123!</p>
-                </div>
-              </div>
-            )}
-
-            {selectedRole === "teacher" && (
-              <div className="bg-white rounded-lg p-3 border border-[var(--sage-300)]">
-                <div className="text-sm space-y-1 text-gray-700">
-                  <p><strong>Email:</strong> sarah.green@email.com</p>
-                  <p><strong>Password:</strong> Nature@123</p>
-                  <p><strong>Teacher ID:</strong> FAC-SEAS-2024-15</p>
-                  <p><strong>Teacher Password:</strong> Nature@123</p>
-                </div>
-              </div>
-            )}
-
-            {/* Signup Demo Data */}
-            <div className="mt-4 pt-3 border-t border-[var(--sage-300)]">
-              <p className="text-xs text-gray-600 mb-2">📝 For New Registration Testing:</p>
-              <div className="text-sm space-y-1 text-gray-700">
-                <p><strong>Demo Email:</strong> emma.wilson@email.com</p>
-                <p><strong>Demo Username:</strong> EcoExplorer2024</p>
-                <p><strong>Demo Password:</strong> GreenFuture123!</p>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
