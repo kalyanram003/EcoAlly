@@ -104,12 +104,18 @@ Redis, Kafka, and the EcoLens evaluation on photos it never saw in training.
    ./mvnw test
    ```
 
+### API smoke test (local only)
+With the backend running locally on demo data:
+```bash
+API_URL=http://localhost:9090 TEACHER_ACCESS_CODE=<your code> python scripts/api_smoke_test.py
+```
+
 ### Running the ML service
 ```bash
 cd ml-service
 pip install -r requirements-dev.txt
 uvicorn main:app --port 5000
-pytest -q                     # 20 tests
+pytest -q                     # 24 tests
 ```
 
 ### Running the Frontend

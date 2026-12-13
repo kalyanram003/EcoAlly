@@ -1,4 +1,4 @@
-# EcoLens evaluation (/tmp/claude-1000/s/721077291442/scratchpad/test2)
+# EcoLens evaluation (held-out test set, 116 photos)
 
 Images: 116 total, 116 evaluated ({'irrelevant': 68, 'plant': 48}).
 

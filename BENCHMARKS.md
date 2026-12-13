@@ -6,7 +6,7 @@ never against the live Supabase database.
 
 ```bash
 cd Backend && ./mvnw test           # 31 tests, needs Docker; writes target/benchmarks/endpoints.md
-cd ml-service && pip install -r requirements-dev.txt && pytest -q   # 20 tests
+cd ml-service && pip install -r requirements-dev.txt && pytest -q   # 24 tests
 python evaluate_decisions.py        # EcoLens decision metrics (see ml-service/eval/README.md)
 ```
 
@@ -136,12 +136,41 @@ calls a plant, it never changes the 0.90 confidence gate. Limits: 116 photos is 
 knows only plant vs. not-plant; water, wildlife and litter challenges go to a
 teacher by design.
 
-## 7. Coverage
+## 7. End-to-end and upgrade checks
+
+Run locally (Postgres in Docker, backend, EcoLens, frontend), never against production.
+
+- **API smoke test** (`scripts/api_smoke_test.py`): every endpoint the frontend calls,
+  as a student and a teacher, including the expected 400/401/403 cases. **60/60.**
+  Examples: the store charged the server price (100 coins) when the client sent 1; a
+  student calling a teacher endpoint got 403.
+- **Browser walk-through** (Playwright): all 7 student tabs, the profile sections (quests,
+  streaks, store, badges) and all 8 teacher screens loaded with real data and no failed API
+  calls. A teacher approved a pending photo (queue 10 → 9) and created a plant challenge
+  with the new checkbox (saved as `expected_category = plant`). All 14 store prices shown in
+  the UI match the server's price list.
+- **Backend ↔ EcoLens contract:** the real EcoLens response maps onto every field of the
+  backend's `MLAnalysisResult`.
+- **Upgrade from the previous release:** the old backend created and seeded a database (and
+  stored a teacher's role password in plain text); the new backend then started on that same
+  database. Result: new columns added with defaults, the plain-text role password cleared
+  (1 → 0), "Perfect Score" fixed, only the two plant challenges marked `plant`, the old
+  teacher can still log in, and the smoke test passes 60/60 on the upgraded data.
+
+Found and fixed during this pass: the student-facing EcoLens message was based on the
+score, not the decision. A photo sent to a teacher said "Great eco-action!", and a river
+photo for the water challenge was told it showed no environmental action.
+
+Not covered end to end: real Cloudinary uploads (photo submit, avatar, AwakeMap report)
+were not run locally; the photo pipeline is covered by integration tests with storage
+mocked. Google sign-in was not tested.
+
+## 8. Coverage
 
 JaCoCo, backend: 59.5% of lines overall; service 80.4%, security 97.3%,
 kafka 89.5%, controller 50.4%.
 
-## 8. Deployment checks
+## 9. Deployment checks
 
 - `/health/db` runs a real query. A GitHub Actions cron (`keep-alive.yml`) calls
   it every 3 days so Supabase does not pause the free database.
