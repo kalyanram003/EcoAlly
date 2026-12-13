@@ -34,7 +34,7 @@ export function LeaderboardTab() {
           weeklyPoints: e.weeklyPoints ?? 0,
           challengesCompleted: e.challengesCompleted ?? 0,
           quizzesCompleted: e.quizzesCompleted ?? 0,
-          streak: e.currentStreak ?? 0,
+          streak: e.streak ?? e.currentStreak ?? 0,
           isCurrentUser: e.isCurrentUser ?? false,
         }));
         setLeaderboardData(entries);
@@ -50,7 +50,7 @@ export function LeaderboardTab() {
             weeklyPoints: res.myRank.weeklyPoints ?? 0,
             challengesCompleted: res.myRank.challengesCompleted ?? 0,
             quizzesCompleted: res.myRank.quizzesCompleted ?? 0,
-            streak: res.myRank.currentStreak ?? 0,
+            streak: res.myRank.streak ?? res.myRank.currentStreak ?? 0,
             isCurrentUser: true,
           });
         } else {

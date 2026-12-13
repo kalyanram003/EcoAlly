@@ -157,14 +157,13 @@ export function ProfileTab({
     }));
   }, [userPoints, currentStreak, longestStreak]);
 
-  const achievements: Achievement[] = [
+  const achievementList: Achievement[] = [
     {
       id: "first-quiz",
       title: "Knowledge Seeker",
       description: "Complete your first quiz",
       icon: "🧠",
       earned: true,
-      earnedDate: "2024-01-20",
       category: "quiz"
     },
     {
@@ -181,7 +180,6 @@ export function ProfileTab({
       description: "Complete your first challenge",
       icon: "🎯",
       earned: true,
-      earnedDate: "2024-01-25",
       category: "challenge"
     },
     {
@@ -198,7 +196,6 @@ export function ProfileTab({
       description: "Maintain a 7-day streak",
       icon: "🔥",
       earned: true,
-      earnedDate: "2024-02-01",
       category: "streak"
     },
     {
@@ -215,7 +212,6 @@ export function ProfileTab({
       description: "Earn 1000 points",
       icon: "⭐",
       earned: true,
-      earnedDate: "2024-02-10",
       category: "points"
     },
     {
@@ -239,6 +235,18 @@ export function ProfileTab({
 
   const weeklyProgressPercentage = (userProfile.weeklyProgress / userProfile.weeklyGoal) * 100;
 
+  // Earned state comes from the student's real progress, not fixed sample values
+  const achievementRules: Record<string, boolean> = {
+    "first-quiz": userProfile.quizzesCompleted >= 1,
+    "quiz-master": userProfile.quizzesCompleted >= 20,
+    "first-challenge": userProfile.challengesCompleted >= 1,
+    "eco-warrior": userProfile.challengesCompleted >= 15,
+    "week-streak": userProfile.longestStreak >= 7,
+    "month-streak": userProfile.longestStreak >= 30,
+    "points-1000": userProfile.totalPoints >= 1000,
+    "points-5000": userProfile.totalPoints >= 5000,
+  };
+  const achievements = achievementList.map(a => ({ ...a, earned: achievementRules[a.id] ?? a.earned }));
   const earnedAchievements = achievements.filter(a => a.earned);
   const lockedAchievements = achievements.filter(a => !a.earned);
 
@@ -279,190 +287,112 @@ export function ProfileTab({
     return <EditProfilePage userProfile={userProfile} onUpdate={handleProfileUpdate} onBack={() => setShowEditProfilePage(false)} />;
   }
 
+  const sections: { id: typeof activeSection; label: string; icon: typeof Settings }[] = [
+    { id: "overview", label: "Overview", icon: TrendingUp },
+    { id: "progression", label: "Progression", icon: Crown },
+    { id: "notes", label: "Notes", icon: BookOpen },
+    { id: "quests", label: "Quests", icon: Target },
+    { id: "streaks", label: "Streaks", icon: Flame },
+    { id: "store", label: "Store", icon: ShoppingCart },
+    { id: "social", label: "Social", icon: Users },
+    { id: "achievements", label: "Badges", icon: Trophy },
+    { id: "settings", label: "Settings", icon: Settings },
+  ];
+
   return (
-    <div className="p-4 pb-20">
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* ── LEFT: User card + nav ── */}
-        <div className="lg:col-span-1 space-y-4">
-          {/* Enhanced Profile Header */}
-          <div className="relative bg-gradient-to-br from-[var(--forest-600)] via-[var(--forest-700)] to-[var(--forest-900)] rounded-2xl p-6 text-white overflow-hidden">
-            {/* Background Pattern */}
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-4 right-4 w-20 h-20 rounded-full border-2 border-white/20"></div>
-              <div className="absolute bottom-4 left-4 w-12 h-12 rounded-full border-2 border-white/20"></div>
-              <div className="absolute top-1/2 right-1/3 w-8 h-8 rounded-full bg-white/10"></div>
-            </div>
+    <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-28 sm:px-6 sm:pt-6 lg:pb-12">
+      <div className="space-y-5 sm:space-y-6">
+        {/* ── Profile header ── */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[var(--forest-600)] via-[var(--forest-700)] to-[var(--forest-900)] p-5 text-white sm:p-7">
+          <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full border border-white/10" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-16 right-1/3 h-40 w-40 rounded-full bg-white/5" />
 
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-4">
-                  <div className="relative">
-                    <div className="w-18 h-18 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm overflow-hidden">
-                      {userProfile.avatar.startsWith('data:') ? (
-                        <img
-                          src={userProfile.avatar}
-                          alt="Profile"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-3xl">{userProfile.avatar}</span>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => setShowEditModal(true)}
-                      className="absolute -bottom-1 -right-1 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow"
-                    >
-                      <Camera className="w-4 h-4 text-[var(--forest-600)]" />
-                    </button>
-                  </div>
-                  <div>
-                    <h2>{userProfile.name}</h2>
-                    <p className="text-white/80">Level {userProfile.level} Eco Learner</p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <Star className="w-4 h-4 text-yellow-300 fill-current" />
-                      <span className="text-sm text-white/90">{earnedAchievements.length} achievements</span>
-                    </div>
-                  </div>
+          <div className="relative flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+              <div className="relative shrink-0">
+                <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-white/15 backdrop-blur-sm sm:h-24 sm:w-24">
+                  {userProfile.avatar.startsWith("data:") || userProfile.avatar.startsWith("http") ? (
+                    <img src={userProfile.avatar} alt="Profile" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="text-3xl sm:text-4xl">{userProfile.avatar}</span>
+                  )}
                 </div>
                 <button
-                  onClick={() => setActiveSection("settings")}
-                  className="p-3 bg-white/20 rounded-xl hover:bg-white/30 transition-all duration-200 backdrop-blur-sm"
+                  onClick={() => setShowEditModal(true)}
+                  aria-label="Change profile photo"
+                  className="absolute -bottom-1.5 -right-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-lg transition-shadow hover:shadow-xl"
                 >
-                  <Settings className="w-5 h-5" />
+                  <Camera className="h-4 w-4 text-[var(--forest-600)]" />
                 </button>
               </div>
-
-              <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                <div className="text-center bg-white/10 rounded-xl p-3 backdrop-blur-sm">
-                  <div className="text-base sm:text-xl">{userProfile.totalPoints.toLocaleString()}</div>
-                  <div className="text-white/80 text-sm">Eco Points</div>
+              <div className="min-w-0">
+                <h2 className="break-words text-xl font-semibold leading-tight sm:text-3xl">{userProfile.name}</h2>
+                <p className="mt-1 text-sm text-white/80 sm:text-base">Level {userProfile.level} Eco Learner</p>
+                <div className="mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-sm text-white/90">
+                  <Star className="h-4 w-4 fill-current text-yellow-300" />
+                  {earnedAchievements.length} achievements
                 </div>
-                <button
-                  onClick={() => setActiveTab && setActiveTab("ranking")}
-                  className="text-center bg-white/10 rounded-xl p-3 backdrop-blur-sm hover:bg-white/20 transition-colors"
-                >
-                  <div className="text-base sm:text-xl">#{userProfile.rank}</div>
-                  <div className="text-white/80 text-sm">Class Rank</div>
-                  <div className="text-white/60 text-xs mt-1">View Rankings →</div>
-                </button>
-                <button
-                  onClick={() => setActiveSection("streaks")}
-                  className="text-center bg-white/10 rounded-xl p-3 backdrop-blur-sm hover:bg-white/20 transition-colors"
-                >
-                  <div className="flex items-center justify-center gap-1">
-                    <Flame className="w-4 h-4 text-orange-300" />
-                    <span className="text-base sm:text-xl">{userProfile.currentStreak}</span>
-                  </div>
-                  <div className="text-white/80 text-sm">Day Streak</div>
-                  <div className="text-white/60 text-xs mt-1">Manage Streaks →</div>
-                </button>
               </div>
+              <button
+                onClick={() => setActiveSection("settings")}
+                aria-label="Settings"
+                className="ml-auto shrink-0 self-start rounded-xl bg-white/15 p-3 backdrop-blur-sm transition-colors hover:bg-white/25 xl:hidden"
+              >
+                <Settings className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:w-[30rem] xl:shrink-0">
+              <div className="rounded-2xl bg-white/10 px-2 py-3 text-center backdrop-blur-sm sm:p-4">
+                <div className="text-xl font-semibold sm:text-2xl">{userProfile.totalPoints.toLocaleString()}</div>
+                <div className="mt-0.5 text-xs text-white/80 sm:text-sm">Eco Points</div>
+              </div>
+              <button
+                onClick={() => setActiveTab && setActiveTab("ranking")}
+                className="rounded-2xl bg-white/10 px-2 py-3 text-center backdrop-blur-sm transition-colors hover:bg-white/20 sm:p-4"
+              >
+                <div className="text-xl font-semibold sm:text-2xl">{userProfile.rank > 0 ? `#${userProfile.rank}` : "–"}</div>
+                <div className="mt-0.5 text-xs text-white/80 sm:text-sm">Class Rank</div>
+                <div className="mt-1 hidden text-xs text-white/60 sm:block">View rankings →</div>
+              </button>
+              <button
+                onClick={() => setActiveSection("streaks")}
+                className="rounded-2xl bg-white/10 px-2 py-3 text-center backdrop-blur-sm transition-colors hover:bg-white/20 sm:p-4"
+              >
+                <div className="flex items-center justify-center gap-1 text-xl font-semibold sm:text-2xl">
+                  <Flame className="h-5 w-5 text-orange-300" />
+                  {userProfile.currentStreak}
+                </div>
+                <div className="mt-0.5 text-xs text-white/80 sm:text-sm">Day Streak</div>
+                <div className="mt-1 hidden text-xs text-white/60 sm:block">Manage streaks →</div>
+              </button>
             </div>
           </div>
+        </section>
 
-          {/* Section Navigation */}
-          <div className="bg-white rounded-2xl border border-[var(--border)] shadow-[var(--shadow-xs)] overflow-hidden p-2">
-            <div className="relative lg:static">
-              {/* Fade hint — mobile only */}
-              <div className="lg:hidden absolute right-0 top-0 bottom-2 w-8 bg-gradient-to-l from-white pointer-events-none z-10" />
-              <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                <button
-                  onClick={() => setActiveSection("overview")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "overview"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <TrendingUp className="w-4 h-4" />
-                  Overview
-                </button>
-                <button
-                  onClick={() => setActiveSection("progression")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "progression"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <Crown className="w-4 h-4" />
-                  Progression
-                </button>
-                <button
-                  onClick={() => setActiveSection("notes")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "notes"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <BookOpen className="w-4 h-4" />
-                  Notes
-                </button>
-                <button
-                  onClick={() => setActiveSection("quests")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "quests"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <Target className="w-4 h-4" />
-                  Quests
-                </button>
-                <button
-                  onClick={() => setActiveSection("streaks")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "streaks"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <Flame className="w-4 h-4" />
-                  Streaks
-                </button>
-                <button
-                  onClick={() => setActiveSection("store")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "store"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <ShoppingCart className="w-4 h-4" />
-                  Store
-                </button>
-                <button
-                  onClick={() => setActiveSection("social")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "social"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <Users className="w-4 h-4" />
-                  Social
-                </button>
-                <button
-                  onClick={() => setActiveSection("achievements")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "achievements"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <Trophy className="w-4 h-4" />
-                  Badges
-                </button>
-                <button
-                  onClick={() => setActiveSection("settings")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium whitespace-nowrap transition-colors ${activeSection === "settings"
-                    ? "bg-[var(--forest-600)] text-white shadow-md"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  <Settings className="w-4 h-4" />
-                  Settings
-                </button>
-              </div>
-            </div>
+        {/* ── Section tabs ── */}
+        <nav aria-label="Profile sections" className="relative">
+          <div aria-hidden className="pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-10 bg-gradient-to-l from-[var(--background)] lg:hidden" />
+          <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap">
+            {sections.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => setActiveSection(id)}
+                aria-current={activeSection === id ? "page" : undefined}
+                className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors ${activeSection === id
+                  ? "border-[var(--forest-600)] bg-[var(--forest-600)] text-white shadow-md"
+                  : "border-[var(--border)] bg-white text-gray-700 hover:bg-gray-50"
+                  }`}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </button>
+            ))}
           </div>
-        </div>
+        </nav>
 
-        {/* ── RIGHT: Section content ── */}
-        <div className="lg:col-span-3">
+        {/* ── Section content ── */}
+        <div>
           {/* Content Sections */}
           {activeSection === "overview" && (
             <div className="space-y-6">

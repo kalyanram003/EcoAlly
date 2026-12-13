@@ -28,14 +28,20 @@ export function TeacherStudentProgress({ currentUser, selectedClass }: TeacherSt
           totalPoints: s.totalPoints ?? s.points ?? 0,
           currentStreak: s.currentStreak ?? 0,
           longestStreak: s.longestStreak ?? 0,
-          progress: s.progress ?? Math.min(100, Math.round(((s.totalPoints ?? 0) / 2000) * 100)),
-          lastActive: s.lastActive ?? s.lastSeen ?? "Unknown",
+          progress: s.progress ?? Math.min(100, Math.round(((s.totalPoints ?? s.points ?? 0) / 2000) * 100)),
+          lastActive: (() => {
+            const raw = s.lastActive ?? s.lastSeen;
+            const d = raw ? new Date(raw) : null;
+            return d && !isNaN(d.getTime())
+              ? d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+              : "Not yet";
+          })(),
           completedChallenges: s.challengesCompleted ?? 0,
           totalChallenges: s.totalChallenges ?? 20,
           badges: s.badges ?? 0,
           status: s.status ?? (
-            (s.totalPoints ?? 0) >= 1800 ? "excelling" :
-              (s.totalPoints ?? 0) >= 900 ? "active" : "struggling"
+            (s.totalPoints ?? s.points ?? 0) >= 1800 ? "excelling" :
+              (s.totalPoints ?? s.points ?? 0) >= 900 ? "active" : "struggling"
           ),
           recentActivities: s.recentActivities ?? [],
           weeklyActivity: s.weeklyActivity ?? [0, 0, 0, 0, 0, 0, 0],

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { getTeacherClasses } from "../../lib/api";
 import { Logo } from "../../components/brand/Logo";
 import { Bell, Menu, X, ChevronDown, Users, BarChart3, Trophy, FileText, Settings, Brain, ClipboardCheck } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -29,12 +30,24 @@ export const TeacherWebHeader: React.FC<TeacherWebHeaderProps> = ({
         return "T";
     };
 
-    const classes = [
-        { id: "class-10a", name: "Grade 10-A", students: 28 },
-        { id: "class-10b", name: "Grade 10-B", students: 25 },
-        { id: "class-9a", name: "Grade 9-A", students: 30 },
-        { id: "class-9b", name: "Grade 9-B", students: 27 }
-    ];
+    // The teacher's real classes, for the class picker
+    const [classes, setClasses] = useState<{ id: string; name: string; students: number }[]>([]);
+    useEffect(() => {
+        getTeacherClasses()
+            .then((list) => {
+                const mapped = (list ?? []).map((c: any) => ({
+                    id: String(c.id),
+                    name: c.name ?? "Class",
+                    students: (c.studentIds ?? c.students ?? []).length ?? 0,
+                }));
+                setClasses(mapped);
+                if (mapped.length > 0 && !mapped.some((c) => c.id === selectedClass)) {
+                    setSelectedClass(mapped[0].id);
+                }
+            })
+            .catch(() => setClasses([]));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const menuItems = [
         { id: "overview", label: "Overview", icon: BarChart3 },
@@ -76,6 +89,7 @@ export const TeacherWebHeader: React.FC<TeacherWebHeaderProps> = ({
                                 onChange={(e) => setSelectedClass(e.target.value)}
                                 className="appearance-none bg-[var(--forest-50)] text-[var(--forest-700)] px-3 py-1.5 rounded-lg text-sm font-medium pr-8 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--forest-500)] border border-[var(--forest-100)]"
                             >
+                                {classes.length === 0 && <option value="">No classes yet</option>}
                                 {classes.map(cls => (
                                     <option key={cls.id} value={cls.id}>
                                         {cls.name} ({cls.students})
@@ -177,7 +191,8 @@ export const TeacherWebHeader: React.FC<TeacherWebHeaderProps> = ({
                                     onChange={(e) => setSelectedClass(e.target.value)}
                                     className="w-full bg-[var(--forest-50)] text-[var(--forest-700)] p-2 rounded-lg text-sm font-medium border border-[var(--forest-100)]"
                                 >
-                                    {classes.map(cls => (
+                                    {classes.length === 0 && <option value="">No classes yet</option>}
+                                {classes.map(cls => (
                                         <option key={cls.id} value={cls.id}>
                                             {cls.name}
                                         </option>
