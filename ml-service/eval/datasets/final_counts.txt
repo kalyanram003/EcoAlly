@@ -1,0 +1,6 @@
+ood/plant 62
+ood/irrelevant 81
+negtrain/irrelevant 239
+postrain/plant 97
+test2/plant 48
+test2/irrelevant 70

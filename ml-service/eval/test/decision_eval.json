@@ -1,0 +1,72 @@
+{
+  "dataset": {
+    "total_images": 118,
+    "val_images": 118,
+    "val_per_class": {
+      "irrelevant": 70,
+      "plant": 48
+    }
+  },
+  "classifier": {
+    "accuracy": 94.07,
+    "balanced_accuracy": 93.69,
+    "report": {
+      "irrelevant": {
+        "precision": 0.9436619718309859,
+        "recall": 0.9571428571428572,
+        "f1-score": 0.950354609929078,
+        "support": 70.0
+      },
+      "plant": {
+        "precision": 0.9361702127659575,
+        "recall": 0.9166666666666666,
+        "f1-score": 0.9263157894736842,
+        "support": 48.0
+      },
+      "accuracy": 0.940677966101695,
+      "macro avg": {
+        "precision": 0.9399160922984717,
+        "recall": 0.9369047619047619,
+        "f1-score": 0.9383351997013811,
+        "support": 118.0
+      },
+      "weighted avg": {
+        "precision": 0.9406144766180929,
+        "recall": 0.940677966101695,
+        "f1-score": 0.9405761066929856,
+        "support": 118.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        67,
+        3
+      ],
+      [
+        4,
+        44
+      ]
+    ]
+  },
+  "decisions": {
+    "irrelevant": {
+      "AUTO_REJECTED": 64,
+      "PENDING_REVIEW": 5,
+      "AUTO_APPROVED": 1
+    },
+    "plant": {
+      "AUTO_APPROVED": 43,
+      "PENDING_REVIEW": 3,
+      "AUTO_REJECTED": 2
+    }
+  },
+  "auto_decision_rate": 93.22,
+  "manual_review_rate": 6.78,
+  "auto_approve_precision": 97.73,
+  "auto_reject_precision": 96.97,
+  "irrelevant_wrongly_auto_approved": 1,
+  "latency_ms_cpu": {
+    "p50": 93.3,
+    "p95": 131.6
+  }
+}

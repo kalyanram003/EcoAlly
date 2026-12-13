@@ -10,6 +10,7 @@ Caching      : in-memory hash cache for species lookups (saves API quota)
 """
 
 import os
+import json
 import logging
 import hashlib
 from io import BytesIO
@@ -43,12 +44,20 @@ PLANTNET_API_KEY = os.getenv("PLANTNET_API_KEY", "")
 PLANTNET_URL = "https://my-api.plantnet.org/v2/identify/all"
 PLANTNET_MIN_CONF = 0.15
 
+# Fallback only (used when no fine-tuned weights are present): groups of
+# ImageNet-1k class indices, checked against the torchvision category names.
+_DOMESTIC_PETS = set(range(151, 269)) | set(range(281, 286))  # dog breeds, house cats
 _IMAGENET_ECO_MAP = {
-    "plant": set(list(range(0, 30)) + [940, 985, 986, 987, 992, 993]),
-    "wildlife": set(list(range(80, 400))),
-    "water_body": {978, 979, 980, 955, 736, 973, 974, 975},
-    "waste": {412, 413, 440, 441, 468, 469, 530, 531},
-    "urban_green": {716, 726, 733, 866, 580, 832, 833},
+    # pot (flowerpot), vase, rapeseed, daisy, yellow lady's slipper, corn, acorn, hip, buckeye
+    "plant": {738, 883, 984, 985, 986, 987, 988, 989, 990},
+    # 0-397 are animals; pets are not wildlife
+    "wildlife": set(range(0, 398)) - _DOMESTIC_PETS,
+    # dam, coral reef, lakeside, sandbar, seashore
+    "water_body": {525, 973, 975, 977, 978},
+    # ashcan, beer bottle, plastic bag, pop bottle, water bottle, wine bottle
+    "waste": {412, 440, 728, 737, 898, 907},
+    # fountain, greenhouse, park bench, patio, picket fence, worm fence
+    "urban_green": {562, 580, 703, 706, 716, 912},
 }
 
 
@@ -57,6 +66,8 @@ class EcoLensClassifier:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         logger.info(f"[EcoLens] Device: {self.device}")
 
+        self.classes = ECO_CATEGORIES
+        self.approve_threshold = 0.90
         self.model, self.is_finetuned = self._build_model()
         self.transform = self._build_transform()
         self._species_cache: dict = {}
@@ -82,13 +93,25 @@ class EcoLensClassifier:
         is_finetuned = os.path.exists(weights_path)
 
         if is_finetuned:
+            # The class list is written by train.py next to the weights. The
+            # head must have exactly that many outputs or the weights won't load.
+            mapping_path = os.path.join(os.path.dirname(weights_path), "class_mapping.json")
+            with open(mapping_path) as f:
+                mapping = json.load(f)
+            self.classes = [mapping[str(i)] for i in range(len(mapping))]
             model = models.mobilenet_v2(weights=None)
             in_features = model.classifier[1].in_features
             model.classifier = nn.Sequential(
                 nn.Dropout(p=0.2),
-                nn.Linear(in_features, len(ECO_CATEGORIES)),
+                nn.Linear(in_features, len(self.classes)),
             )
             model.load_state_dict(torch.load(weights_path, map_location=self.device))
+            card_path = os.path.join(os.path.dirname(weights_path), "model_card.json")
+            if os.path.exists(card_path):
+                with open(card_path) as f:
+                    self.approve_threshold = float(json.load(f).get("auto_approve_threshold", 0.90))
+            self.approve_threshold = float(os.getenv("AUTO_APPROVE_THRESHOLD", self.approve_threshold))
+            logger.info(f"[EcoLens] Classes: {self.classes}, auto-approve threshold {self.approve_threshold}")
         else:
             model = models.mobilenet_v2(
                 weights=models.MobileNet_V2_Weights.IMAGENET1K_V1
@@ -110,12 +133,17 @@ class EcoLensClassifier:
             ]
         )
 
-    def predict(self, image_url: str, geo_lat: float = None, geo_lng: float = None) -> dict:
+    def predict(self, image_url: str, geo_lat: float = None, geo_lng: float = None,
+                expected_category: str = None) -> dict:
         try:
             image = download_image(image_url)
         except Exception as e:
             return self._error_response(str(e))
+        return self.predict_image(image, geo_lat, geo_lng, image_url, expected_category)
 
+    def predict_image(self, image: Image.Image, geo_lat: float = None, geo_lng: float = None,
+                      image_url: str = "", expected_category: str = None) -> dict:
+        """Full pipeline on an already-loaded image (used by the API and by evaluate_decisions.py)."""
         cheat = detect_cheating(image)
         cheat_penalty = cheat["confidence_penalty"]
         if cheat["is_suspicious"]:
@@ -128,7 +156,7 @@ class EcoLensClassifier:
             conf, pred_idx = torch.max(probs, dim=1)
 
         if self.is_finetuned:
-            category = ECO_CATEGORIES[int(pred_idx.item())]
+            category = self.classes[int(pred_idx.item())]
             category_conf = float(conf.item())
         else:
             category, category_conf = self._imagenet_to_eco(probs[0].cpu().numpy())
@@ -176,7 +204,7 @@ class EcoLensClassifier:
         eco_score = score_data["total"]
 
         auto_decision = self._get_auto_decision(
-            eco_score, cheat["requires_manual_review"]
+            eco_score, cheat["requires_manual_review"], category, effective_conf, expected_category
         )
         reason = self._generate_reason(
             category, eco_score, effective_conf, display_species, cheat["is_suspicious"]
@@ -371,13 +399,29 @@ class EcoLensClassifier:
             },
         }
 
-    def _get_auto_decision(self, eco_score: int, needs_review: bool) -> str:
+    def _get_auto_decision(self, eco_score: int, needs_review: bool, category: str = None,
+                           confidence: float = 1.0, expected_category: str = None) -> str:
+        """
+        Decide only where the model was validated; otherwise a teacher decides.
+          * 2+ cheat flags                          -> PENDING_REVIEW
+          * challenge category unknown to the model -> PENDING_REVIEW (ML score shown as a hint)
+          * expected category, confident, score>=70 -> AUTO_APPROVED
+          * confidently irrelevant                  -> AUTO_REJECTED
+          * expected category but score < 40        -> AUTO_REJECTED
+          * anything in between                     -> PENDING_REVIEW
+        """
         if needs_review:
             return "PENDING_REVIEW"
-        if eco_score >= 70:
+        if expected_category is None or expected_category not in self.classes:
+            return "PENDING_REVIEW"
+        if category == expected_category and confidence >= self.approve_threshold and eco_score >= 70:
             return "AUTO_APPROVED"
+        if category == "irrelevant":
+            # The EcoScore of an "irrelevant" photo is always low, so only the
+            # model's confidence decides between rejecting and asking a teacher.
+            return "AUTO_REJECTED" if confidence >= self.approve_threshold else "PENDING_REVIEW"
         if eco_score < 40:
-            return "AUTO_REJECTED"
+            return "AUTO_REJECTED"  # right category but a very poor photo
         return "PENDING_REVIEW"
 
     def _get_bonus_multiplier(self, species: str, is_native: bool) -> float:

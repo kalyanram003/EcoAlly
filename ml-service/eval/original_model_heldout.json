@@ -1,0 +1,68 @@
+{
+  "dataset": {
+    "total_images": 2504,
+    "val_images": 500,
+    "val_per_class": {
+      "irrelevant": 96,
+      "plant": 404
+    }
+  },
+  "classifier": {
+    "accuracy": 100.0,
+    "balanced_accuracy": 100.0,
+    "report": {
+      "irrelevant": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 96.0
+      },
+      "plant": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 404.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 500.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 500.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        96,
+        0
+      ],
+      [
+        0,
+        404
+      ]
+    ]
+  },
+  "decisions": {
+    "plant": {
+      "AUTO_APPROVED": 404
+    },
+    "irrelevant": {
+      "AUTO_REJECTED": 96
+    }
+  },
+  "auto_decision_rate": 100.0,
+  "manual_review_rate": 0.0,
+  "auto_approve_precision": 100.0,
+  "auto_reject_precision": 100.0,
+  "irrelevant_wrongly_auto_approved": 0,
+  "latency_ms_cpu": {
+    "p50": 96.4,
+    "p95": 137.6
+  }
+}

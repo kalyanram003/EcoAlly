@@ -1,0 +1,18 @@
+{
+  "method": "MobileNetV2 (ImageNet) frozen backbone + Dropout/Linear head, class-weighted CE, flip augmentation",
+  "classes": [
+    "irrelevant",
+    "plant"
+  ],
+  "data": {
+    "plant": 2089,
+    "irrelevant": 751,
+    "val_split": 0.2,
+    "seed": 42
+  },
+  "val_accuracy_at_0_5": 0.9894,
+  "auto_approve_threshold": 0.9,
+  "threshold_rule": "max(0.9, lowest p(plant) with <= 1% validation negatives above it)",
+  "val_plants_above_threshold": 0.9856,
+  "val_negatives_above_threshold": 0.0067
+}

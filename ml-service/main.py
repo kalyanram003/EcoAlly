@@ -58,6 +58,9 @@ class AnalyzeRequest(BaseModel):
     challengeId: Optional[str] = None
     geoLat: Optional[float] = None
     geoLng: Optional[float] = None
+    # What the challenge asks for (e.g. "plant"). Without it EcoLens only scores
+    # the photo and leaves the decision to a teacher.
+    expectedCategory: Optional[str] = None
 
     @field_validator("imageUrl")
     @classmethod
@@ -87,6 +90,8 @@ def health_check():
         "status": "EcoLens is running ✓",
         "model": "MobileNetV2",
         "finetuned": classifier.is_finetuned,
+        "classes": classifier.classes,
+        "autoApproveThreshold": classifier.approve_threshold,
         "plantnet": bool(os.getenv("PLANTNET_API_KEY", "")),
         "geocoding": True,
     }
@@ -108,6 +113,7 @@ def analyze_image(request: AnalyzeRequest):
             image_url=request.imageUrl,
             geo_lat=request.geoLat,
             geo_lng=request.geoLng,
+            expected_category=request.expectedCategory,
         )
     except Exception as e:
         logger.error(f"[/analyze] Unexpected error: {e}")

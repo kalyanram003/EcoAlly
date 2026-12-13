@@ -87,6 +87,8 @@ env/
 *.bin
 *.joblib
 *.onnx
+# The deployed EcoLens model (9 MB) is versioned so Render builds include it
+!ml-service/model/weights/ecolens_finetuned.pth
 # ml-service/data/
 # ml-service/models/
 
