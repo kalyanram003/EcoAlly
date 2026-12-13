@@ -18,8 +18,9 @@ public class StreakService {
 
     private final StudentRepository studentRepository;
 
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> updateStreak(Long studentId) {
-        Student student = studentRepository.findById(studentId)
+        Student student = studentRepository.lockById(studentId)
                 .orElseThrow(() -> AppException.notFound("Student not found"));
 
         LocalDateTime today = LocalDateTime.now();

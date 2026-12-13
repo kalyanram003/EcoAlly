@@ -7,10 +7,11 @@ import com.backend.ecoally.repository.QuestProgressRepository;
 import com.backend.ecoally.repository.QuestRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
-import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 
@@ -46,68 +47,74 @@ public class QuestService {
         return new LocalDateTime[] { start, end };
     }
 
+    private QuestProgress progressFor(Long studentId, Quest quest) {
+        LocalDateTime[] period = getPeriodBoundaries(quest.getType());
+        return questProgressRepository
+                .findByStudentIdAndQuestIdAndPeriodStartAndPeriodEnd(
+                        studentId, quest.getId(), period[0], period[1])
+                .orElseGet(() -> {
+                    QuestProgress p = new QuestProgress();
+                    p.setStudentId(studentId);
+                    p.setQuestId(quest.getId());
+                    p.setProgress(0);
+                    p.setPeriodStart(period[0]);
+                    p.setPeriodEnd(period[1]);
+                    return p;
+                });
+    }
+
+    @Transactional
     public List<Map<String, Object>> getActiveQuests(Long studentId) {
-        List<Quest> quests = questRepository.findByIsActiveTrue();
         List<Map<String, Object>> result = new ArrayList<>();
-
-        for (Quest quest : quests) {
-            LocalDateTime[] period = getPeriodBoundaries(quest.getType());
-            LocalDateTime periodStart = period[0];
-            LocalDateTime periodEnd = period[1];
-
-            QuestProgress progress = questProgressRepository
-                    .findByStudentIdAndQuestIdAndPeriodStartAndPeriodEnd(
-                            studentId, quest.getId(), periodStart, periodEnd)
-                    .orElseGet(() -> {
-                        QuestProgress p = new QuestProgress();
-                        p.setStudentId(studentId);
-                        p.setQuestId(quest.getId());
-                        p.setProgress(0);
-                        p.setPeriodStart(periodStart);
-                        p.setPeriodEnd(periodEnd);
-                        return questProgressRepository.save(p);
-                    });
-
+        for (Quest quest : questRepository.findByIsActiveTrue()) {
+            QuestProgress progress = progressFor(studentId, quest);
+            if (progress.getId() == null) progress = questProgressRepository.save(progress);
             Map<String, Object> entry = new HashMap<>();
             entry.put("quest", quest);
             entry.put("progress", progress);
             result.add(entry);
         }
-
         return result;
     }
 
-    public void updateQuestProgress(Long studentId, Quest.QuestType questType, int increment) {
-        List<Quest> quests = questRepository.findByIsActiveTrueAndType(questType);
-        LocalDateTime[] period = getPeriodBoundaries(questType);
-
-        for (Quest quest : quests) {
-            QuestProgress progress = questProgressRepository
-                    .findByStudentIdAndQuestIdAndPeriodStartAndPeriodEnd(
-                            studentId, quest.getId(), period[0], period[1])
-                    .orElseGet(() -> {
-                        QuestProgress p = new QuestProgress();
-                        p.setStudentId(studentId);
-                        p.setQuestId(quest.getId());
-                        p.setProgress(0);
-                        p.setPeriodStart(period[0]);
-                        p.setPeriodEnd(period[1]);
-                        return p;
-                    });
-
-            if (!progress.isCompleted()) {
-                int maxProgress = quest.getTarget();
-                int newProgress = Math.min(progress.getProgress() + increment, maxProgress);
-                progress.setProgress(newProgress);
-                if (newProgress >= maxProgress) {
-                    progress.setCompleted(true);
-                    progress.setCompletedAt(LocalDateTime.now());
-                }
-                questProgressRepository.save(progress);
-            }
+    /**
+     * Advances every active quest that tracks this action, whatever its period
+     * (daily, weekly or epic). Quests that need a perfect score only move when
+     * perfectScore is true.
+     */
+    @Transactional
+    public void recordAction(Long studentId, Quest.QuestAction action, boolean perfectScore) {
+        for (Quest quest : questRepository.findByIsActiveTrue()) {
+            if (quest.getAction() != action) continue;
+            if (quest.isRequiresPerfectScore() && !perfectScore) continue;
+            QuestProgress progress = progressFor(studentId, quest);
+            if (progress.isCompleted()) continue;
+            setProgress(progress, progress.getProgress() + 1, quest.getTarget());
         }
     }
 
+    /** Streak quests mirror the current streak instead of counting events. */
+    @Transactional
+    public void recordStreak(Long studentId, int currentStreak) {
+        for (Quest quest : questRepository.findByIsActiveTrue()) {
+            if (quest.getAction() != Quest.QuestAction.MAINTAIN_STREAK) continue;
+            QuestProgress progress = progressFor(studentId, quest);
+            if (progress.isCompleted()) continue;
+            setProgress(progress, currentStreak, quest.getTarget());
+        }
+    }
+
+    private void setProgress(QuestProgress progress, int value, int target) {
+        int newProgress = Math.min(value, target);
+        progress.setProgress(newProgress);
+        if (newProgress >= target) {
+            progress.setCompleted(true);
+            progress.setCompletedAt(LocalDateTime.now());
+        }
+        questProgressRepository.save(progress);
+    }
+
+    @Transactional
     public Map<String, Object> claimQuestReward(Long studentId, Long questId) {
         Quest quest = questRepository.findById(questId)
                 .orElseThrow(() -> AppException.notFound("Quest not found"));
@@ -115,15 +122,21 @@ public class QuestService {
         LocalDateTime[] period = getPeriodBoundaries(quest.getType());
 
         QuestProgress progress = questProgressRepository
-                .findByStudentIdAndQuestIdAndPeriodStartAndPeriodEnd(
-                        studentId, questId, period[0], period[1])
+                .lockByStudentIdAndQuestIdAndPeriodStart(studentId, questId, period[0])
                 .orElseThrow(() -> AppException.notFound("Quest progress not found"));
 
         if (!progress.isCompleted()) {
             throw AppException.badRequest("Quest is not completed yet");
         }
+        if (progress.isClaimed()) {
+            throw AppException.badRequest("Reward already claimed");
+        }
 
-        Map<String, Object> reward = pointsService.addPoints(studentId, quest.getPoints(), 0);
+        progress.setClaimed(true);
+        progress.setClaimedAt(LocalDateTime.now());
+        questProgressRepository.save(progress);
+
+        Map<String, Object> reward = pointsService.addPoints(studentId, quest.getPoints(), quest.getCoins());
 
         Map<String, Object> result = new HashMap<>();
         result.put("quest", quest);

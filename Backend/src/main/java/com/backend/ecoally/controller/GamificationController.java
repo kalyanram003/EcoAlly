@@ -49,9 +49,10 @@ public class GamificationController {
 
     @PostMapping("/shields/purchase")
     @PreAuthorize("hasRole('STUDENT')")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<ApiResponse<Map<String, Object>>> purchaseStreakShield(
             @AuthenticationPrincipal User user) {
-        Student student = studentRepository.findByUserId(user.getId())
+        Student student = studentRepository.lockByUserId(user.getId())
                 .orElseThrow(() -> AppException.notFound("Student profile not found"));
 
         final int SHIELD_COST = 250;

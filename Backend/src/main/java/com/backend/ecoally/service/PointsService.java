@@ -33,8 +33,9 @@ public class PointsService {
         return "sprout";
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> addPoints(Long studentId, int points, int coins) {
-        Student student = studentRepository.findById(studentId)
+        Student student = studentRepository.lockById(studentId)
                 .orElseThrow(() -> AppException.notFound("Student not found"));
 
         student.setPoints(student.getPoints() + points);
@@ -71,6 +72,7 @@ public class PointsService {
         return Map.of("points", points, "coins", coins);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> awardChallengePoints(Long studentId, int points) {
         int coins = points / 5;
         return addPoints(studentId, points, coins);

@@ -30,21 +30,25 @@ public class StoreController {
      */
     @PostMapping("/purchase")
     @PreAuthorize("hasRole('STUDENT')")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<ApiResponse<Map<String, Object>>> purchaseItem(
             @Valid @RequestBody PurchaseRequest request,
             @AuthenticationPrincipal User user) {
 
-        Student student = studentRepository.findByUserId(user.getId())
+        int price = com.backend.ecoally.service.StoreCatalog.priceOf(request.getItemId())
+                .orElseThrow(() -> AppException.badRequest("Unknown item"));
+
+        Student student = studentRepository.lockByUserId(user.getId())
                 .orElseThrow(() -> AppException.notFound("Student not found"));
 
-        if (student.getCoins() < request.getCost()) {
+        if (student.getCoins() < price) {
             throw AppException.badRequest("Not enough coins");
         }
         if (student.getOwnedItems().contains(request.getItemId())) {
             throw AppException.badRequest("Item already owned");
         }
 
-        student.setCoins(student.getCoins() - request.getCost());
+        student.setCoins(student.getCoins() - price);
         student.getOwnedItems().add(request.getItemId());
         studentRepository.save(student);
 

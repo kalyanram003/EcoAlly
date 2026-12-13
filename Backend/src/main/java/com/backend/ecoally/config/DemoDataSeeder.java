@@ -31,6 +31,7 @@ import java.util.*;
 @Slf4j
 @Configuration
 @RequiredArgsConstructor
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.demo-data", havingValue = "true", matchIfMissing = true)
 public class DemoDataSeeder {
 
     private static final String SCHOOL = "EcoAlly Demo School";

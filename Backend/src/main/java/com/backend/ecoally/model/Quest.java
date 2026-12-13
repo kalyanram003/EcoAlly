@@ -41,6 +41,11 @@ public class Quest {
     private String color;
     private boolean isActive = true;
 
+    // Only a 100% quiz score counts (the "Perfect Score" quest).
+    // DB default lets ddl-auto=update add the column to a table that already has rows.
+    @Column(columnDefinition = "boolean not null default false")
+    private boolean requiresPerfectScore = false;
+
     @CreatedDate
     @Column(updatable = false)
     private LocalDateTime createdAt;

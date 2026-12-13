@@ -56,11 +56,19 @@ public class DataSeeder {
                                                                 "💎", Quest.QuestType.EPIC,
                                                                 Quest.QuestAction.COMPLETE_QUIZ,
                                                                 1, 500, 100, "bg-yellow-100 border-yellow-300"));
+                                quests.get(quests.size() - 1).setRequiresPerfectScore(true);
                                 questRepository.saveAll(quests);
                                 System.out.println("[DataSeeder] ✅ Seeded " + quests.size() + " quests");
                         } else {
                                 System.out.println("[DataSeeder] ⏭ Quests already exist — skipping");
                         }
+                        // Older databases: mark the Perfect Score quest so only 100% quizzes count
+                        questRepository.findByIsActiveTrue().stream()
+                                        .filter(q -> q.getTitle().equals("Perfect Score") && !q.isRequiresPerfectScore())
+                                        .forEach(q -> {
+                                                q.setRequiresPerfectScore(true);
+                                                questRepository.save(q);
+                                        });
 
                         // ── Quizzes ─────────────────────────────────────────────────────
                         if (quizRepository.count() == 0) {

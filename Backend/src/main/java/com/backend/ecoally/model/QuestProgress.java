@@ -33,6 +33,12 @@ public class QuestProgress {
     private boolean completed = false;
     private LocalDateTime completedAt;
 
+    // Set when the reward is paid, so it can only be claimed once per period
+    @Column(columnDefinition = "boolean not null default false")
+    private boolean claimed = false;
+
+    private LocalDateTime claimedAt;
+
     @Column(name = "period_start")
     private LocalDateTime periodStart;
 

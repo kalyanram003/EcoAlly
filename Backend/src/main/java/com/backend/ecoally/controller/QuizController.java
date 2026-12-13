@@ -217,8 +217,12 @@ public class QuizController {
         int totalQuestions = quiz.getQuestions().size();
         int score = totalQuestions > 0 ? Math.round((float) correctAnswers / totalQuestions * 100) : 0;
 
-        Map<String, Integer> rewards = pointsService.calculateQuizRewards(
-                quiz.getDifficulty().name(), score);
+        // Points and quest progress only for the first attempt, so replaying a
+        // quiz (whose answers are shown after submitting) cannot farm points.
+        boolean firstAttempt = !quizAttemptRepository.existsByStudentIdAndQuizId(student.getId(), quiz.getId());
+        Map<String, Integer> rewards = firstAttempt
+                ? pointsService.calculateQuizRewards(quiz.getDifficulty().name(), score)
+                : Map.of("points", 0, "coins", 0);
 
         // Save attempt (answers keyed by String for JSONB storage)
         QuizAttempt attempt = new QuizAttempt();
@@ -240,8 +244,10 @@ public class QuizController {
         Map<String, Object> streakUpdate = streakService.updateStreak(student.getId());
 
         // Update quests
-        questService.updateQuestProgress(student.getId(), Quest.QuestType.DAILY, 1);
-        questService.updateQuestProgress(student.getId(), Quest.QuestType.WEEKLY, 1);
+        if (firstAttempt) {
+            questService.recordAction(student.getId(), Quest.QuestAction.COMPLETE_QUIZ, score == 100);
+        }
+        questService.recordStreak(student.getId(), (Integer) streakUpdate.get("currentStreak"));
 
         // Build detailed results
         List<Map<String, Object>> questionResults = quiz.getQuestions().stream().map(q -> {
@@ -264,6 +270,7 @@ public class QuizController {
         attemptSummary.put("totalQuestions", totalQuestions);
         attemptSummary.put("pointsEarned", rewards.get("points"));
         attemptSummary.put("coinsEarned", rewards.get("coins"));
+        attemptSummary.put("firstAttempt", firstAttempt);
 
         Map<String, Object> gamification = new HashMap<>();
         gamification.putAll(pointsUpdate);
