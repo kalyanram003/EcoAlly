@@ -137,7 +137,7 @@ public class QuizController {
         Quiz quiz = quizRepository.findById(id)
                 .orElseThrow(() -> AppException.notFound("Quiz not found"));
 
-        if (!quiz.getCreatedBy().equals(user.getId())) {
+        if (!java.util.Objects.equals(quiz.getCreatedBy(), user.getId())) {
             throw AppException.forbidden("Not authorized to update this quiz");
         }
 
@@ -178,7 +178,7 @@ public class QuizController {
         Quiz quiz = quizRepository.findById(id)
                 .orElseThrow(() -> AppException.notFound("Quiz not found"));
 
-        if (!quiz.getCreatedBy().equals(user.getId())) {
+        if (!java.util.Objects.equals(quiz.getCreatedBy(), user.getId())) {
             throw AppException.forbidden("Not authorized to delete this quiz");
         }
 

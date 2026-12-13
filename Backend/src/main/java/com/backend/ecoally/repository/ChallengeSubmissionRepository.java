@@ -7,6 +7,14 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ChallengeSubmissionRepository extends JpaRepository<ChallengeSubmission, Long> {
+    /** Row lock so a submission is decided exactly once (ML result, Kafka redelivery or two reviewers). */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select s from ChallengeSubmission s where s.id = :id")
+    Optional<ChallengeSubmission> lockById(@org.springframework.data.repository.query.Param("id") Long id);
+
+    boolean existsByStudentIdAndChallengeIdAndStatusIn(Long studentId, Long challengeId,
+            java.util.Collection<ChallengeSubmission.SubmissionStatus> statuses);
+
     List<ChallengeSubmission> findByStudentId(Long studentId);
 
     List<ChallengeSubmission> findByStudentIdOrderByCreatedAtDesc(Long studentId);

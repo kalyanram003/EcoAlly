@@ -55,7 +55,7 @@ public class LearningMaterialController {
             @AuthenticationPrincipal User user) {
         LearningMaterial m = materialRepository.findById(id)
                 .orElseThrow(() -> AppException.notFound("Material not found"));
-        if (!m.getCreatedBy().equals(user.getId()))
+        if (!java.util.Objects.equals(m.getCreatedBy(), user.getId()))
             throw AppException.forbidden("Access denied");
         m.setTitle(req.getTitle());
         m.setDescription(req.getDescription());
@@ -74,7 +74,7 @@ public class LearningMaterialController {
             @AuthenticationPrincipal User user) {
         LearningMaterial m = materialRepository.findById(id)
                 .orElseThrow(() -> AppException.notFound("Material not found"));
-        if (!m.getCreatedBy().equals(user.getId()))
+        if (!java.util.Objects.equals(m.getCreatedBy(), user.getId()))
             throw AppException.forbidden("Access denied");
         materialRepository.delete(m);
         return ResponseEntity.ok(ApiResponse.success("Deleted", null));

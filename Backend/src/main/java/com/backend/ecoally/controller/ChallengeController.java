@@ -8,7 +8,7 @@ import com.backend.ecoally.exception.AppException;
 import com.backend.ecoally.kafka.ChallengeSubmissionProducer;
 import com.backend.ecoally.model.*;
 import com.backend.ecoally.repository.*;
-import com.backend.ecoally.service.EcoLensService;
+import com.backend.ecoally.service.ChallengeSubmissionService;
 import com.backend.ecoally.service.PointsService;
 import com.backend.ecoally.service.StorageService;
 import com.backend.ecoally.service.StreakService;
@@ -43,13 +43,7 @@ public class ChallengeController {
     private final TeacherRepository teacherRepository;
     private final UserRepository userRepository;
     private final StorageService storageService;
-    private final PointsService pointsService;
-    private final StreakService streakService;
-    private final EcoLensService ecoLensService;
-
-    // Null when kafka.enabled=false — optional bean
-    @Autowired(required = false)
-    private ChallengeSubmissionProducer kafkaProducer;
+    private final ChallengeSubmissionService submissionService;
 
     @PostMapping
     @PreAuthorize("hasRole('TEACHER')")
@@ -105,6 +99,7 @@ public class ChallengeController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('TEACHER')")
     @CacheEvict(value = "challenges", allEntries = true)
     public ResponseEntity<ApiResponse<Challenge>> updateChallenge(
             @PathVariable Long id,
@@ -113,7 +108,7 @@ public class ChallengeController {
         Challenge challenge = challengeRepository.findById(id)
                 .orElseThrow(() -> AppException.notFound("Challenge not found"));
 
-        if (!challenge.getCreatedBy().equals(user.getId())) {
+        if (!java.util.Objects.equals(challenge.getCreatedBy(), user.getId())) {
             throw AppException.forbidden("Access denied");
         }
 
@@ -136,6 +131,7 @@ public class ChallengeController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('TEACHER')")
     @CacheEvict(value = "challenges", allEntries = true)
     public ResponseEntity<ApiResponse<Void>> deleteChallenge(
             @PathVariable Long id,
@@ -143,7 +139,7 @@ public class ChallengeController {
         Challenge challenge = challengeRepository.findById(id)
                 .orElseThrow(() -> AppException.notFound("Challenge not found"));
 
-        if (!challenge.getCreatedBy().equals(user.getId())) {
+        if (!java.util.Objects.equals(challenge.getCreatedBy(), user.getId())) {
             throw AppException.forbidden("Access denied");
         }
 
@@ -171,7 +167,10 @@ public class ChallengeController {
         Student student = studentRepository.findByUserId(user.getId())
                 .orElseThrow(() -> AppException.notFound("Student profile not found"));
 
-        // Upload media (unchanged)
+        // Fail fast before uploading anything
+        submissionService.ensureNoActiveSubmission(student.getId(), challenge.getId());
+
+        // Upload media
         List<String> mediaUrls = new ArrayList<>();
         if (media != null && !media.isEmpty()) {
             for (MultipartFile file : media) {
@@ -180,85 +179,18 @@ public class ChallengeController {
             }
         }
 
-        // ── ASYNC PATH: Kafka enabled ─────────────────────────────────────────────
-        if (kafkaProducer != null && challenge.getType() == Challenge.ChallengeType.PHOTO
-                && !mediaUrls.isEmpty()) {
+        ChallengeSubmissionService.Result result =
+                submissionService.submit(challenge, student, mediaUrls, notes, geoLat, geoLng);
 
-            // Save with PROCESSING status — consumer will update it
-            ChallengeSubmission submission = new ChallengeSubmission();
-            submission.setStudentId(student.getId());
-            submission.setChallengeId(challenge.getId());
-            submission.setMediaUrls(mediaUrls);
-            submission.setNotes(notes);
-            submission.setGeoLat(geoLat);
-            submission.setGeoLng(geoLng);
-            submission.setStatus(ChallengeSubmission.SubmissionStatus.PROCESSING);
-            ChallengeSubmission saved = submissionRepository.save(submission);
-
-            // Publish event — returns instantly, consumer handles ML in background
-            kafkaProducer.publishSubmission(new com.backend.ecoally.events.ChallengeSubmissionEvent(
-                    saved.getId(),
-                    student.getId(),
-                    challenge.getId(),
-                    mediaUrls,
-                    mediaUrls.get(0),
-                    geoLat,
-                    geoLng,
-                    challenge.getPoints(),
-                    java.time.LocalDateTime.now()));
-
-            streakService.updateStreak(student.getId());
-
-            // Return 202 Accepted — frontend must poll GET /api/challenges/submissions/{id}
-            Map<String, Object> asyncResponse = new java.util.LinkedHashMap<>();
-            asyncResponse.put("submissionId", saved.getId());
+        if (result.async()) {
+            // 202 Accepted: the frontend polls GET /api/challenges/submissions/{id}
+            Map<String, Object> asyncResponse = new LinkedHashMap<>();
+            asyncResponse.put("submissionId", result.submission().getId());
             asyncResponse.put("status", "PROCESSING");
             asyncResponse.put("message", "Your submission is being analyzed. Please check back shortly.");
             return ResponseEntity.accepted().body(ApiResponse.success(asyncResponse));
         }
-
-        // ── SYNC PATH: Kafka disabled OR non-photo challenge 
-        // This is IDENTICAL to the current code — no changes, no breakage
-        ChallengeSubmission submission = new ChallengeSubmission();
-        submission.setStudentId(student.getId());
-        submission.setChallengeId(challenge.getId());
-        submission.setMediaUrls(mediaUrls);
-        submission.setNotes(notes);
-        submission.setGeoLat(geoLat);
-        submission.setGeoLng(geoLng);
-
-        if (challenge.getType() == Challenge.ChallengeType.PHOTO && !mediaUrls.isEmpty()) {
-            MLAnalysisResult mlResult = ecoLensService.analyzeImage(
-                    mediaUrls.get(0), geoLat, geoLng,
-                    student.getId().toString(), challenge.getId().toString());
-
-            if (mlResult != null && mlResult.isSuccess()) {
-                double bonusMultiplier = mlResult.getBonusMultiplier();
-                submission.setEcoScore((double) mlResult.getEcoScore());
-                submission.setDetectedCategory(mlResult.getCategory());
-                submission.setDetectedSpecies(mlResult.getDetectedSpecies());
-                submission.setIsNativeSpecies(mlResult.getIsNativeSpecies());
-                submission.setBonusMultiplier(bonusMultiplier);
-                submission.setAutoDecisionReason(mlResult.getAutoDecisionReason());
-                submission.setAutoProcessed(true);
-
-                String autoDecision = mlResult.getAutoDecision();
-                if ("AUTO_APPROVED".equals(autoDecision)) {
-                    submission.setStatus(ChallengeSubmission.SubmissionStatus.APPROVED);
-                    int finalPoints = (int) (challenge.getPoints() * bonusMultiplier);
-                    submission.setPointsEarned(finalPoints);
-                    pointsService.awardChallengePoints(student.getId(), finalPoints);
-                } else if ("AUTO_REJECTED".equals(autoDecision)) {
-                    submission.setStatus(ChallengeSubmission.SubmissionStatus.REJECTED);
-                } else {
-                    submission.setStatus(ChallengeSubmission.SubmissionStatus.PENDING);
-                }
-            }
-        }
-
-        ChallengeSubmission saved = submissionRepository.save(submission);
-        streakService.updateStreak(student.getId());
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(saved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(result.submission()));
     }
 
     @GetMapping("/submissions/{id}")
@@ -363,19 +295,11 @@ public class ChallengeController {
         Teacher teacher = teacherRepository.findByUserId(user.getId())
                 .orElseThrow(() -> AppException.notFound("Teacher profile not found"));
 
-        submission.setStatus(ChallengeSubmission.SubmissionStatus.valueOf(request.getStatus()));
-        submission.setReviewedBy(teacher.getId());
-        submission.setReviewedAt(LocalDateTime.now());
-        submission.setReviewNotes(request.getReviewNotes());
-
-        if ("APPROVED".equals(request.getStatus())) {
-            Challenge challenge = challengeRepository.findById(submission.getChallengeId())
-                    .orElseThrow(() -> AppException.notFound("Challenge not found"));
-            submission.setPointsEarned(challenge.getPoints());
-            pointsService.awardChallengePoints(submission.getStudentId(), challenge.getPoints());
-        }
-
-        ChallengeSubmission saved = submissionRepository.save(submission);
+        Challenge challenge = challengeRepository.findById(submission.getChallengeId())
+                .orElseThrow(() -> AppException.notFound("Challenge not found"));
+        ChallengeSubmission saved = submissionService.review(id,
+                ChallengeSubmission.SubmissionStatus.valueOf(request.getStatus()), teacher.getId(),
+                request.getReviewNotes(), challenge.getPoints());
         return ResponseEntity.ok(ApiResponse.success(saved));
     }
 }
