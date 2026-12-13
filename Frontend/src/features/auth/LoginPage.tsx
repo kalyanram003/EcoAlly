@@ -281,6 +281,30 @@ export function LoginPage({ onLogin, onShowSignup }: LoginPageProps) {
               </p>
             </div>
           </div>
+
+          {/* Demo accounts for trying the app */}
+          <div className="mt-6 bg-[var(--forest-50)] border border-[var(--sage-300)] rounded-xl p-4 text-gray-800">
+            <h3 className="font-medium mb-3">Demo accounts</h3>
+            <div className="bg-white rounded-lg p-3 border border-[var(--sage-300)] text-sm space-y-3 text-gray-700">
+              {selectedRole === "teacher" ? (
+                <div>
+                  <p><strong>Email:</strong> teacher@gmail.com</p>
+                  <p><strong>Password:</strong> teacher@123</p>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <p><strong>Email:</strong> student@gmail.com</p>
+                    <p><strong>Password:</strong> Student@123</p>
+                  </div>
+                  <div className="pt-3 border-t border-[var(--sage-300)]">
+                    <p><strong>Email:</strong> Student1@gmail.com</p>
+                    <p><strong>Password:</strong> Student1@123</p>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
