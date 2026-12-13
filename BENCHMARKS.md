@@ -115,7 +115,7 @@ did not even run it: the weights were not in the Docker image, so `/health`
 reported `finetuned: false` and the ImageNet fallback (with wrong class
 indices) made the decisions.
 
-**What changed.** Retrained the head on a frozen MobileNetV2 with 244 varied
+**What changed.** Retrained the head on a frozen MobileNetV2 with 239 varied
 negatives and 97 extra plant photos from Wikimedia Commons. Auto-approve only
 when the challenge asks for a plant and the model is at least 90% confident.
 Uncertain photos go to a teacher.
