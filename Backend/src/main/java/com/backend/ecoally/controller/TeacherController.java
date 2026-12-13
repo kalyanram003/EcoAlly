@@ -56,50 +56,53 @@ public class TeacherController {
         long activeToday = studentRepository.countByLastActiveDateBetween(
                 today.atStartOfDay(), today.plusDays(1).atStartOfDay());
 
-        // ── Enrich recent quiz attempts ─────────────────────────────────────────
+        // ── Recent activity: 5 rows each, names resolved with batched lookups ──
         List<QuizAttempt> recentAttempts = quizAttemptRepository.findTop5ByOrderByCreatedAtDesc();
+        List<ChallengeSubmission> recentSubmissions = submissionRepository.findTop5ByOrderByCreatedAtDesc();
+        java.util.Set<Long> studentIds = new java.util.HashSet<>();
+        recentAttempts.forEach(a -> studentIds.add(a.getStudentId()));
+        recentSubmissions.forEach(x -> studentIds.add(x.getStudentId()));
+        Map<Long, String> names = studentNames(studentIds);
+        Map<Long, String> quizTitles = quizRepository.findAllById(
+                        recentAttempts.stream().map(QuizAttempt::getQuizId).toList()).stream()
+                .collect(Collectors.toMap(com.backend.ecoally.model.Quiz::getId,
+                        com.backend.ecoally.model.Quiz::getTitle));
+        Map<Long, String> challengeTitles = challengeRepository.findAllById(
+                        recentSubmissions.stream().map(ChallengeSubmission::getChallengeId).toList()).stream()
+                .collect(Collectors.toMap(com.backend.ecoally.model.Challenge::getId,
+                        com.backend.ecoally.model.Challenge::getTitle));
+
         List<Map<String, Object>> enrichedAttempts = recentAttempts.stream().map(attempt -> {
-            Map<String, Object> entry = new java.util.HashMap<>();
-            Student student = studentRepository.findById(attempt.getStudentId()).orElse(null);
-            User u = student != null ? userRepository.findById(student.getUserId()).orElse(null) : null;
-            entry.put("studentName", u != null ? u.getFullName() : "Student");
-            var quiz = quizRepository.findById(attempt.getQuizId()).orElse(null);
-            entry.put("quizTitle", quiz != null ? quiz.getTitle() : "Quiz");
+            Map<String, Object> entry = new HashMap<>();
+            entry.put("studentName", names.getOrDefault(attempt.getStudentId(), "Student"));
+            entry.put("quizTitle", quizTitles.getOrDefault(attempt.getQuizId(), "Quiz"));
             entry.put("pointsEarned", attempt.getPointsEarned());
             entry.put("score", attempt.getScore());
             entry.put("submittedAt", attempt.getCreatedAt());
             return entry;
-        }).collect(java.util.stream.Collectors.toList());
+        }).collect(Collectors.toList());
 
-        // ── Enrich recent challenge submissions ─────────────────────────────────
-        List<ChallengeSubmission> recentSubmissions = submissionRepository.findTop5ByOrderByCreatedAtDesc();
         List<Map<String, Object>> enrichedSubmissions = recentSubmissions.stream().map(sub -> {
-            Map<String, Object> entry = new java.util.HashMap<>();
-            Student student = studentRepository.findById(sub.getStudentId()).orElse(null);
-            User u = student != null ? userRepository.findById(student.getUserId()).orElse(null) : null;
-            entry.put("studentName", u != null ? u.getFullName() : "Student");
-            var challenge = challengeRepository.findById(sub.getChallengeId()).orElse(null);
-            entry.put("challengeTitle", challenge != null ? challenge.getTitle() : "Challenge");
+            Map<String, Object> entry = new HashMap<>();
+            entry.put("studentName", names.getOrDefault(sub.getStudentId(), "Student"));
+            entry.put("challengeTitle", challengeTitles.getOrDefault(sub.getChallengeId(), "Challenge"));
             entry.put("pointsEarned", sub.getPointsEarned());
             entry.put("status", sub.getStatus().toString());
             entry.put("submittedAt", sub.getCreatedAt());
             return entry;
-        }).collect(java.util.stream.Collectors.toList());
+        }).collect(Collectors.toList());
 
-        // ── Top performers ───────────────────────────────────────────────────────
-        List<Student> topStudents = studentRepository.findAllByOrderByPointsDesc();
-        if (topStudents.size() > 5)
-            topStudents = topStudents.subList(0, 5);
-        List<Map<String, Object>> topPerformers = topStudents.stream().map(student -> {
-            User u = userRepository.findById(student.getUserId()).orElse(null);
-            Map<String, Object> entry = new java.util.HashMap<>();
-            entry.put("name", u != null ? u.getFullName() : "Student");
-            entry.put("points", student.getPoints());
-            entry.put("currentStreak", student.getCurrentStreak());
-            entry.put("avatarUrl", u != null ? u.getAvatarUrl() : null);
-            entry.put("tier", student.getTier());
+        // ── Top performers: one ranked query with LIMIT 5 ─────────────────────
+        List<Map<String, Object>> topPerformers = studentRepository.findRanked(
+                org.springframework.data.domain.PageRequest.of(0, 5)).stream().map(r -> {
+            Map<String, Object> entry = new HashMap<>();
+            entry.put("name", r.getFullName());
+            entry.put("points", r.getPoints());
+            entry.put("currentStreak", r.getCurrentStreak());
+            entry.put("avatarUrl", r.getAvatarUrl());
+            entry.put("tier", r.getTier());
             return entry;
-        }).collect(java.util.stream.Collectors.toList());
+        }).collect(Collectors.toList());
 
         Map<String, Object> result = new HashMap<>();
         result.put("totalStudents", totalStudents);
@@ -112,23 +115,13 @@ public class TeacherController {
         result.put("topPerformers", topPerformers);
 
         // ── Headline stats for the overview cards ────────────────────────────────
-        java.time.LocalDateTime weekAgo = java.time.LocalDateTime.now().minusDays(7);
-        long approvedThisWeek = submissionRepository
-                .findByStatus(ChallengeSubmission.SubmissionStatus.APPROVED).stream()
-                .filter(s -> s.getCreatedAt() != null && s.getCreatedAt().isAfter(weekAgo))
-                .count();
-        result.put("completedChallenges", approvedThisWeek);
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        result.put("completedChallenges", submissionRepository.countByStatusAndCreatedAtAfter(
+                ChallengeSubmission.SubmissionStatus.APPROVED, now.minusDays(7)));
         // Same progress scale as the Students page: 2000 points = 100%
-        List<Student> everyone = studentRepository.findAll();
-        int averageProgress = everyone.isEmpty() ? 0 : (int) Math.round(everyone.stream()
-                .mapToDouble(s -> Math.min(100.0, s.getPoints() / 2000.0 * 100.0))
-                .average().orElse(0));
-        result.put("averageProgress", averageProgress);
-        java.time.LocalDateTime monthAgo = java.time.LocalDateTime.now().minusDays(30);
-        long materialsShared = materialRepository.findByCreatedByOrderByCreatedAtDesc(user.getId()).stream()
-                .filter(m -> m.getCreatedAt() != null && m.getCreatedAt().isAfter(monthAgo))
-                .count();
-        result.put("materialsShared", materialsShared);
+        result.put("averageProgress", (int) Math.round(studentRepository.averageCappedPoints() / 2000.0 * 100.0));
+        result.put("materialsShared", materialRepository.countByCreatedByAndCreatedAtAfter(
+                user.getId(), now.minusDays(30)));
 
         return ResponseEntity.ok(ApiResponse.success(result));
     }
@@ -137,27 +130,22 @@ public class TeacherController {
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getAllStudents(
             @AuthenticationPrincipal User user) {
 
-        List<Student> students = studentRepository.findAllByOrderByPointsDesc();
-
-        List<Map<String, Object>> result = students.stream().map(student -> {
-            User u = userRepository.findById(student.getUserId()).orElse(null);
-            long quizzesCompleted = quizAttemptRepository.countByStudentId(student.getId());
-            long challengesCompleted = submissionRepository.countByStudentIdAndStatus(
-                    student.getId(), ChallengeSubmission.SubmissionStatus.APPROVED);
-
+        // One statement for every student, their name and their counts
+        List<Map<String, Object>> result = studentRepository
+                .findRanked(org.springframework.data.domain.Pageable.unpaged()).stream().map(r -> {
             Map<String, Object> entry = new HashMap<>();
-            entry.put("id", student.getId());
-            entry.put("name", u != null ? u.getFullName() : "Unknown");
-            entry.put("email", u != null ? u.getEmail() : "");
-            entry.put("avatarUrl", u != null ? u.getAvatarUrl() : null);
-            entry.put("points", student.getPoints());
-            entry.put("currentStreak", student.getCurrentStreak());
-            entry.put("longestStreak", student.getLongestStreak());
-            entry.put("quizzesCompleted", quizzesCompleted);
-            entry.put("challengesCompleted", challengesCompleted);
-            entry.put("level", student.getLevel());
-            entry.put("tier", student.getTier());
-            entry.put("lastActive", student.getLastActiveDate());
+            entry.put("id", r.getId());
+            entry.put("name", r.getFullName());
+            entry.put("email", r.getEmail() != null ? r.getEmail() : "");
+            entry.put("avatarUrl", r.getAvatarUrl());
+            entry.put("points", r.getPoints());
+            entry.put("currentStreak", r.getCurrentStreak());
+            entry.put("longestStreak", r.getLongestStreak());
+            entry.put("quizzesCompleted", r.getQuizzesCompleted());
+            entry.put("challengesCompleted", r.getChallengesCompleted());
+            entry.put("level", r.getLevel());
+            entry.put("tier", r.getTier());
+            entry.put("lastActive", r.getLastActiveDate());
             return entry;
         }).collect(Collectors.toList());
 
@@ -273,16 +261,13 @@ public class TeacherController {
                 ChallengeSubmission.SubmissionStatus.PENDING);
 
         // Top students
-        List<Student> top10 = studentRepository.findAllByOrderByPointsDesc()
-                .stream().limit(10).collect(Collectors.toList());
-
-        List<Map<String, Object>> topStudents = top10.stream().map(s -> {
-            User u = userRepository.findById(s.getUserId()).orElse(null);
+        List<Map<String, Object>> topStudents = studentRepository.findRanked(
+                org.springframework.data.domain.PageRequest.of(0, 10)).stream().map(r -> {
             Map<String, Object> e = new HashMap<>();
-            e.put("name", u != null ? u.getFullName() : "Student");
-            e.put("points", s.getPoints());
-            e.put("level", s.getLevel());
-            e.put("tier", s.getTier());
+            e.put("name", r.getFullName());
+            e.put("points", r.getPoints());
+            e.put("level", r.getLevel());
+            e.put("tier", r.getTier());
             return e;
         }).collect(Collectors.toList());
 
@@ -295,5 +280,18 @@ public class TeacherController {
         report.put("topStudents", topStudents);
 
         return ResponseEntity.ok(ApiResponse.success(report));
+    }
+
+    /** Student id -> display name, in two queries however many ids there are. */
+    private Map<Long, String> studentNames(java.util.Collection<Long> studentIds) {
+        List<Student> list = studentRepository.findAllById(studentIds);
+        Map<Long, User> usersById = userRepository.findAllById(list.stream().map(Student::getUserId).toList())
+                .stream().collect(Collectors.toMap(User::getId, u -> u));
+        Map<Long, String> out = new HashMap<>();
+        for (Student st : list) {
+            User u = usersById.get(st.getUserId());
+            out.put(st.getId(), u != null ? u.getFullName() : "Student");
+        }
+        return out;
     }
 }

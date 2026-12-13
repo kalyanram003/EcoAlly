@@ -44,26 +44,32 @@ public class EcoMapController {
         // Fetch approved submissions that have geo coordinates
         List<ChallengeSubmission> submissions = submissionRepository
                 .findByStatusAndGeoLatIsNotNullAndGeoLngIsNotNullOrderByCreatedAtDesc(
-                        ChallengeSubmission.SubmissionStatus.APPROVED, PageRequest.of(0, limit));
+                        ChallengeSubmission.SubmissionStatus.APPROVED, PageRequest.of(0, Math.max(1, Math.min(limit, 500))));
+
+        List<ChallengeSubmission> page = submissions;
+
+        // Batched lookups instead of two queries per pin
+        Map<Long, Student> studentsById = new HashMap<>();
+        studentRepository.findAllById(page.stream().map(ChallengeSubmission::getStudentId).distinct().toList())
+                .forEach(s -> studentsById.put(s.getId(), s));
+        Map<Long, User> usersById = new HashMap<>();
+        userRepository.findAllById(studentsById.values().stream().map(Student::getUserId).toList())
+                .forEach(u -> usersById.put(u.getId(), u));
 
         List<Map<String, Object>> pins = new ArrayList<>();
 
-        for (ChallengeSubmission submission : submissions) {
+        for (ChallengeSubmission submission : page) {
             // Skip entries without coordinates
             if (submission.getGeoLat() == null || submission.getGeoLng() == null)
                 continue;
 
             // Get student info
-            Optional<Student> studentOpt = studentRepository.findById(submission.getStudentId());
-            if (studentOpt.isEmpty())
+            Student student = studentsById.get(submission.getStudentId());
+            if (student == null)
                 continue;
-
-            Student student = studentOpt.get();
-            Optional<User> userOpt = userRepository.findById(student.getUserId());
-            if (userOpt.isEmpty())
+            User user = usersById.get(student.getUserId());
+            if (user == null)
                 continue;
-
-            User user = userOpt.get();
 
             // Filter by institute if requested (for school-level view)
             if (instituteId != null && !instituteId.equals(student.getInstituteId()))
@@ -105,19 +111,11 @@ public class EcoMapController {
      */
     @GetMapping("/stats")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getEcoMapStats() {
-        List<ChallengeSubmission> all = submissionRepository
-                .findByStatusAndGeoLatIsNotNullAndGeoLngIsNotNullOrderByCreatedAtDesc(
-                        ChallengeSubmission.SubmissionStatus.APPROVED, PageRequest.of(0, 10000));
-
-        long totalPins = all.stream().filter(s -> s.getGeoLat() != null).count();
-        long nativeSpeciesCount = all.stream()
-                .filter(s -> Boolean.TRUE.equals(s.getIsNativeSpecies()))
-                .count();
-        long uniqueSpeciesCount = all.stream()
-                .map(ChallengeSubmission::getDetectedSpecies)
-                .filter(Objects::nonNull)
-                .distinct()
-                .count();
+        // Counted by the database instead of loading up to 10,000 rows
+        var approved = ChallengeSubmission.SubmissionStatus.APPROVED;
+        long totalPins = submissionRepository.countByStatusAndGeoLatIsNotNullAndGeoLngIsNotNull(approved);
+        long nativeSpeciesCount = submissionRepository.countByStatusAndGeoLatIsNotNullAndIsNativeSpeciesTrue(approved);
+        long uniqueSpeciesCount = submissionRepository.countDistinctSpecies(approved);
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalPins", totalPins);

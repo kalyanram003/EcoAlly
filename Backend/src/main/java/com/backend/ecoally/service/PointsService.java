@@ -34,6 +34,7 @@ public class PointsService {
     }
 
     @org.springframework.transaction.annotation.Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = LeaderboardService.CACHE, allEntries = true)
     public Map<String, Object> addPoints(Long studentId, int points, int coins) {
         Student student = studentRepository.lockById(studentId)
                 .orElseThrow(() -> AppException.notFound("Student not found"));

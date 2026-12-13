@@ -72,13 +72,8 @@ public class StudentController {
         profile.put("quizzesCompleted", quizzesCompleted);
         profile.put("challengesCompleted", challengesCompleted);
         // Rank among all students by points (1 = highest)
-        List<Student> ranked = studentRepository.findAllByOrderByPointsDesc();
-        int rank = 0;
-        for (int i = 0; i < ranked.size(); i++) {
-            if (ranked.get(i).getId().equals(student.getId())) { rank = i + 1; break; }
-        }
-        profile.put("rank", rank);
-        profile.put("totalUsers", ranked.size());
+        profile.put("rank", studentRepository.countByPointsGreaterThan(student.getPoints()) + 1);
+        profile.put("totalUsers", studentRepository.count());
 
         return ResponseEntity.ok(ApiResponse.success(profile));
     }

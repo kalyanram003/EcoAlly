@@ -9,4 +9,5 @@ public interface LearningMaterialRepository extends JpaRepository<LearningMateri
     List<LearningMaterial> findByCreatedByOrderByCreatedAtDesc(Long userId);
 
     List<LearningMaterial> findByIsPublishedTrueOrderByCreatedAtDesc();
+    long countByCreatedByAndCreatedAtAfter(Long userId, java.time.LocalDateTime after);
 }

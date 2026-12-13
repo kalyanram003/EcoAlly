@@ -231,6 +231,17 @@ public class ChallengeController {
         List<ChallengeSubmission> submissions = submissionRepository
                 .findByStatusOrderByCreatedAtDesc(ChallengeSubmission.SubmissionStatus.PENDING);
 
+        // Three lookups in total, however many submissions are pending
+        Map<Long, Student> studentsById = studentRepository.findAllById(
+                        submissions.stream().map(ChallengeSubmission::getStudentId).distinct().toList())
+                .stream().collect(java.util.stream.Collectors.toMap(Student::getId, x -> x));
+        Map<Long, User> usersById = userRepository.findAllById(
+                        studentsById.values().stream().map(Student::getUserId).toList())
+                .stream().collect(java.util.stream.Collectors.toMap(User::getId, x -> x));
+        Map<Long, Challenge> challengesById = challengeRepository.findAllById(
+                        submissions.stream().map(ChallengeSubmission::getChallengeId).distinct().toList())
+                .stream().collect(java.util.stream.Collectors.toMap(Challenge::getId, x -> x));
+
         List<Map<String, Object>> enriched = submissions.stream().map(sub -> {
             Map<String, Object> entry = new LinkedHashMap<>();
 
@@ -251,22 +262,23 @@ public class ChallengeController {
             entry.put("geoLng", sub.getGeoLng());
             entry.put("createdAt", sub.getCreatedAt());
 
-            // Enrich: student name + avatar
-            studentRepository.findById(sub.getStudentId()).ifPresent(student -> {
+            // Enrich from the batched maps below (no per-row queries)
+            Student student = studentsById.get(sub.getStudentId());
+            if (student != null) {
                 entry.put("instituteName", student.getInstituteName());
                 entry.put("instituteCity", student.getInstituteCity());
-                userRepository.findById(student.getUserId()).ifPresent(user -> {
-                    entry.put("studentName", user.getFullName());
-                    entry.put("studentAvatar", user.getAvatarUrl());
-                });
-            });
-
-            // Enrich: challenge title + points
-            challengeRepository.findById(sub.getChallengeId()).ifPresent(challenge -> {
+                User u = usersById.get(student.getUserId());
+                if (u != null) {
+                    entry.put("studentName", u.getFullName());
+                    entry.put("studentAvatar", u.getAvatarUrl());
+                }
+            }
+            Challenge challenge = challengesById.get(sub.getChallengeId());
+            if (challenge != null) {
                 entry.put("challengeTitle", challenge.getTitle());
                 entry.put("challengePoints", challenge.getPoints());
                 entry.put("challengeType", challenge.getType().name());
-            });
+            }
 
             return entry;
         }).collect(java.util.stream.Collectors.toList());

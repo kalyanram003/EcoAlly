@@ -34,6 +34,14 @@ public interface ChallengeSubmissionRepository extends JpaRepository<ChallengeSu
     long countByChallengeId(Long challengeId);
 
     long countByStatus(ChallengeSubmission.SubmissionStatus status);
+    long countByStatusAndCreatedAtAfter(ChallengeSubmission.SubmissionStatus status, java.time.LocalDateTime after);
+    long countByStatusAndGeoLatIsNotNullAndGeoLngIsNotNull(ChallengeSubmission.SubmissionStatus status);
+    long countByStatusAndGeoLatIsNotNullAndIsNativeSpeciesTrue(ChallengeSubmission.SubmissionStatus status);
+
+    @org.springframework.data.jpa.repository.Query("""
+            select count(distinct s.detectedSpecies) from ChallengeSubmission s
+            where s.status = :status and s.geoLat is not null and s.detectedSpecies is not null""")
+    long countDistinctSpecies(@org.springframework.data.repository.query.Param("status") ChallengeSubmission.SubmissionStatus status);
 
     // Type-safe derived method — replaces fragile @Query string literal
     List<ChallengeSubmission> findByStatusAndGeoLatIsNotNullAndGeoLngIsNotNullOrderByCreatedAtDesc(
