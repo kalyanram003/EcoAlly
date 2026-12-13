@@ -1,21 +1,21 @@
 {
   "dataset": {
-    "total_images": 118,
-    "val_images": 118,
+    "total_images": 116,
+    "val_images": 116,
     "val_per_class": {
-      "irrelevant": 70,
+      "irrelevant": 68,
       "plant": 48
     }
   },
   "classifier": {
-    "accuracy": 94.07,
-    "balanced_accuracy": 93.69,
+    "accuracy": 93.97,
+    "balanced_accuracy": 93.63,
     "report": {
       "irrelevant": {
-        "precision": 0.9436619718309859,
-        "recall": 0.9571428571428572,
-        "f1-score": 0.950354609929078,
-        "support": 70.0
+        "precision": 0.9420289855072463,
+        "recall": 0.9558823529411765,
+        "f1-score": 0.948905109489051,
+        "support": 68.0
       },
       "plant": {
         "precision": 0.9361702127659575,
@@ -23,23 +23,23 @@
         "f1-score": 0.9263157894736842,
         "support": 48.0
       },
-      "accuracy": 0.940677966101695,
+      "accuracy": 0.9396551724137931,
       "macro avg": {
-        "precision": 0.9399160922984717,
-        "recall": 0.9369047619047619,
-        "f1-score": 0.9383351997013811,
-        "support": 118.0
+        "precision": 0.9390995991366019,
+        "recall": 0.9362745098039216,
+        "f1-score": 0.9376104494813676,
+        "support": 116.0
       },
       "weighted avg": {
-        "precision": 0.9406144766180929,
-        "recall": 0.940677966101695,
-        "f1-score": 0.9405761066929856,
-        "support": 118.0
+        "precision": 0.9396046657522302,
+        "recall": 0.9396551724137931,
+        "f1-score": 0.9395578046551061,
+        "support": 116.0
       }
     },
     "confusion_matrix": [
       [
-        67,
+        65,
         3
       ],
       [
@@ -50,7 +50,7 @@
   },
   "decisions": {
     "irrelevant": {
-      "AUTO_REJECTED": 64,
+      "AUTO_REJECTED": 62,
       "PENDING_REVIEW": 5,
       "AUTO_APPROVED": 1
     },
@@ -60,13 +60,13 @@
       "AUTO_REJECTED": 2
     }
   },
-  "auto_decision_rate": 93.22,
-  "manual_review_rate": 6.78,
+  "auto_decision_rate": 93.1,
+  "manual_review_rate": 6.9,
   "auto_approve_precision": 97.73,
-  "auto_reject_precision": 96.97,
+  "auto_reject_precision": 96.88,
   "irrelevant_wrongly_auto_approved": 1,
   "latency_ms_cpu": {
-    "p50": 93.3,
-    "p95": 131.6
+    "p50": 102.6,
+    "p95": 174.7
   }
 }

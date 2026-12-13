@@ -41,7 +41,9 @@ Shrubs_4.jpg
 test2_overlap_Aloe_vera_3.jpg
 test2_overlap_Calotropis_gigantea_7.jpg
 test2_overlap_Jasminum_sambac_1.jpg
+test2_overlap_Mirrors_6.jpg
 test2_overlap_Nerium_oleander_6.jpg
+test2_overlap_Pens_3.jpg
 Trees_in_Kerala_2.jpg
 Trees_in_Kerala_4.jpg
 Umbrellas_5.jpg

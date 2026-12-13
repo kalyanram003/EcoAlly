@@ -120,7 +120,7 @@ negatives and 97 extra plant photos from Wikimedia Commons. Auto-approve only
 when the challenge asks for a plant and the model is at least 90% confident.
 Uncertain photos go to a teacher.
 
-**Test set:** 118 photos never used for training or tuning (48 plants, 70 non-plants).
+**Test set:** 116 photos never used for training or tuning (48 plants, 68 non-plants).
 
 | System | Non-plants auto-approved | Plants auto-approved | Plants auto-rejected | Sent to a teacher |
 |---|---|---|---|---|
@@ -128,10 +128,11 @@ Uncertain photos go to a teacher.
 | Original finetuned weights | 19 | 48 | 0 | 0 |
 | **This version** | **1** | **43** | **2** | **8** |
 
-This version: accuracy 94.1%, auto-approve precision 97.7%, 93.2% of photos
-decided without a teacher, CPU latency p50 93 ms / p95 132 ms per image.
+This version: accuracy 94.0%, auto-approve precision 97.7%, 93.1% of photos
+decided without a teacher, CPU latency p50 103 ms / p95 175 ms per image.
 
-Limits: 118 photos is a small test set, so ±a few points is noise. The model
+Measured with PlantNet off; PlantNet can only add species points to photos the classifier already
+calls a plant, it never changes the 0.90 confidence gate. Limits: 116 photos is a small test set, so ±a few points is noise. The model
 knows only plant vs. not-plant; water, wildlife and litter challenges go to a
 teacher by design.
 
