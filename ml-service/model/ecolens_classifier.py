@@ -207,7 +207,7 @@ class EcoLensClassifier:
             eco_score, cheat["requires_manual_review"], category, effective_conf, expected_category
         )
         reason = self._generate_reason(
-            category, eco_score, effective_conf, display_species, cheat["is_suspicious"]
+            auto_decision, category, eco_score, display_species, cheat["is_suspicious"], expected_category
         )
 
         return {
@@ -432,24 +432,22 @@ class EcoLensClassifier:
         return 1.0
 
     def _generate_reason(
-        self, category, eco_score, confidence, species, is_suspicious
+        self, decision, category, eco_score, species, is_suspicious, expected_category=None
     ) -> str:
+        """The message the student sees. It always matches the decision."""
+        if decision == "AUTO_APPROVED":
+            found = f" Identified as {species}." if species and "Unknown" not in species else ""
+            return f"Plant photo verified.{found} Great eco-action! 🌿"
+        if decision == "AUTO_REJECTED":
+            if category == "irrelevant":
+                return "This photo doesn't seem to show a plant. Please take a clear photo of the plant and try again."
+            return "The photo is too unclear to verify. Please retake it in good light and try again."
+        # PENDING_REVIEW
         if is_suspicious:
-            return "Image flagged — possible screenshot or re-upload. Please take a fresh photo."
-        if category == "irrelevant":
-            return "Image does not show an environmental action. Submit a photo of a plant, wildlife, or eco-activity."
-        if eco_score >= 70:
-            base = f"High-confidence {category.replace('_', ' ')} detected"
-            return (
-                f"{base} — identified as {species}. Great eco-action! 🌿"
-                if species
-                else f"{base}. Keep it up! 🌍"
-            )
-        if eco_score < 40:
-            return f"Low confidence ({int(confidence * 100)}%). Please retake in good lighting."
-        return (
-            f"Moderate confidence in {category.replace('_', ' ')}. Sent for teacher review."
-        )
+            return "This photo looks like a screenshot or a re-used image, so your teacher will check it."
+        if expected_category is None or expected_category not in self.classes:
+            return "Photo received. Your teacher will review it and award your points."
+        return "EcoLens isn't sure about this photo, so your teacher will review it."
 
     def _image_hash(self, image: Image.Image) -> str:
         return hashlib.md5(image.resize((64, 64)).tobytes()).hexdigest()

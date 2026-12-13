@@ -92,3 +92,16 @@ def test_analyze_rejects_non_http_url():
 def test_analyze_returns_422_when_image_cannot_be_downloaded():
     res = client.post("/analyze", json={"imageUrl": "http://127.0.0.1:9/missing.jpg"})
     assert res.status_code == 422
+
+
+@pytest.mark.parametrize("decision,expected_cat,must_contain", [
+    ("AUTO_APPROVED", "plant", "verified"),
+    ("AUTO_REJECTED", "plant", "try again"),
+    ("PENDING_REVIEW", None, "teacher"),
+    ("PENDING_REVIEW", "plant", "teacher"),
+])
+def test_reason_matches_decision(decision, expected_cat, must_contain):
+    reason = classifier._generate_reason(decision, "plant", 80, None, False, expected_cat)
+    assert must_contain in reason
+    if decision != "AUTO_APPROVED":
+        assert "Great eco-action" not in reason

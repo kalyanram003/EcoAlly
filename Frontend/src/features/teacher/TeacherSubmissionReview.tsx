@@ -147,7 +147,7 @@ export function TeacherSubmissionReview() {
                         </span>
                     </h2>
                     <p className="text-sm text-gray-500 mt-0.5">
-                        EcoLens scored these submissions between 40–69 — they need your decision.
+                        EcoLens was not sure about these photos, or the challenge is not one it checks automatically. They need your decision.
                     </p>
                 </div>
                 <button
