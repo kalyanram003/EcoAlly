@@ -32,6 +32,8 @@ public class Teacher {
     @Column(unique = true)
     private String facultyId;
 
+    // Legacy column: access codes are checked at sign-up and no longer stored
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String rolePassword;
     private String department;
     private String specialization;

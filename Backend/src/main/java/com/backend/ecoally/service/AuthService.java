@@ -24,7 +24,34 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
 
+    // Codes a school gives its staff. Empty = sign-up for that role is closed.
+    @org.springframework.beans.factory.annotation.Value("${app.teacher-access-code:}")
+    private String teacherAccessCode;
+
+    @org.springframework.beans.factory.annotation.Value("${app.admin-access-code:}")
+    private String adminAccessCode;
+
+    private void checkRoleAccess(RegisterRequest req) {
+        String required = switch (req.getUserType()) {
+            case STUDENT -> null;
+            case TEACHER -> teacherAccessCode;
+            case ADMIN -> adminAccessCode;
+        };
+        if (required == null) return;
+        String given = req.getRolePassword() == null ? "" : req.getRolePassword();
+        // Constant-time comparison so the code cannot be guessed from response timing
+        boolean ok = !required.isBlank() && java.security.MessageDigest.isEqual(
+                required.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                given.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (!ok) {
+            throw AppException.forbidden("A valid access code is required for this role");
+        }
+    }
+
+    @org.springframework.transaction.annotation.Transactional
     public Map<String, Object> register(RegisterRequest req) {
+        checkRoleAccess(req);
+
         // Validate at least email or phone
         if (req.getEmail() == null && req.getPhone() == null) {
             throw AppException.badRequest("Either email or phone must be provided");
@@ -135,7 +162,6 @@ public class AuthService {
                 teacher.setInstituteCity(req.getInstituteCity());
                 teacher.setInstituteId(req.getInstituteId());
                 teacher.setFacultyId(req.getFacultyId());
-                teacher.setRolePassword(req.getRolePassword());
                 teacher.setDepartment(req.getDepartment());
                 teacher.setSpecialization(req.getSpecialization());
                 yield teacherRepository.save(teacher);

@@ -28,7 +28,7 @@ public final class TestUsers {
     }
 
     public static Registered teacher(MockMvc mvc) throws Exception {
-        return register(mvc, "TEACHER", Map.of("teacherInviteCode", "test-invite"));
+        return register(mvc, "TEACHER", Map.of("rolePassword", "test-teacher-code"));
     }
 
     public static Registered register(MockMvc mvc, String userType, Map<String, Object> extra) throws Exception {

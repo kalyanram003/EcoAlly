@@ -23,11 +23,14 @@ public class DataSeeder {
         private final QuestRepository questRepository;
         private final QuizRepository quizRepository;
         private final ChallengeRepository challengeRepository;
+        private final com.backend.ecoally.repository.TeacherRepository teacherRepository;
 
         @Bean
         @Order(1)
         public CommandLineRunner seedData() {
                 return args -> {
+                        int cleared = teacherRepository.clearStoredRolePasswords();
+                        if (cleared > 0) System.out.println("[DataSeeder] Removed " + cleared + " stored teacher access codes");
 
                         // ── Quests ──────────────────────────────────────────────────────
                         if (questRepository.count() == 0) {

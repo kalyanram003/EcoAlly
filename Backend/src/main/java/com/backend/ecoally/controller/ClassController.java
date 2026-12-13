@@ -25,22 +25,34 @@ public class ClassController {
     private final ClassGroupRepository classGroupRepository;
     private final TeacherRepository teacherRepository;
 
+    private Teacher currentTeacher(User user) {
+        return teacherRepository.findByUserId(user.getId())
+                .orElseThrow(() -> AppException.notFound("Teacher not found"));
+    }
+
+    /** Loads a class and checks that it belongs to the calling teacher. */
+    private ClassGroup ownedClass(Long id, User user) {
+        ClassGroup cls = classGroupRepository.findById(id)
+                .orElseThrow(() -> AppException.notFound("Class not found"));
+        if (!cls.getTeacherId().equals(currentTeacher(user).getId())) {
+            throw AppException.forbidden("Access denied");
+        }
+        return cls;
+    }
+
     @GetMapping
     public ResponseEntity<ApiResponse<List<ClassGroup>>> getMyClasses(
             @AuthenticationPrincipal User user) {
-        Teacher teacher = teacherRepository.findByUserId(user.getId())
-                .orElseThrow(() -> AppException.notFound("Teacher not found"));
         return ResponseEntity.ok(ApiResponse.success(
-                classGroupRepository.findByTeacherIdOrderByCreatedAtDesc(teacher.getId())));
+                classGroupRepository.findByTeacherIdOrderByCreatedAtDesc(currentTeacher(user).getId())));
     }
 
     @PostMapping
     public ResponseEntity<ApiResponse<ClassGroup>> createClass(
             @RequestBody ClassGroup req,
             @AuthenticationPrincipal User user) {
-        Teacher teacher = teacherRepository.findByUserId(user.getId())
-                .orElseThrow(() -> AppException.notFound("Teacher not found"));
-        req.setTeacherId(teacher.getId());
+        req.setId(null); // always a new row: a client-sent id must not overwrite another class
+        req.setTeacherId(currentTeacher(user).getId());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(classGroupRepository.save(req)));
     }
@@ -50,8 +62,7 @@ public class ClassController {
             @PathVariable Long id,
             @RequestBody ClassGroup req,
             @AuthenticationPrincipal User user) {
-        ClassGroup cls = classGroupRepository.findById(id)
-                .orElseThrow(() -> AppException.notFound("Class not found"));
+        ClassGroup cls = ownedClass(id, user);
         cls.setName(req.getName());
         cls.setSubject(req.getSubject());
         cls.setSchedule(req.getSchedule());
@@ -63,7 +74,7 @@ public class ClassController {
     public ResponseEntity<ApiResponse<Void>> deleteClass(
             @PathVariable Long id,
             @AuthenticationPrincipal User user) {
-        classGroupRepository.deleteById(id);
+        classGroupRepository.delete(ownedClass(id, user));
         return ResponseEntity.ok(ApiResponse.success("Deleted", null));
     }
 }
