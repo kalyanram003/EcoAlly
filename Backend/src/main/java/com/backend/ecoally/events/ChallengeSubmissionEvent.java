@@ -19,5 +19,6 @@ public class ChallengeSubmissionEvent {
     private Double geoLat;
     private Double geoLng;
     private Integer challengeBasePoints;
+    private String expectedCategory; // what the challenge asks EcoLens to verify; null = teacher decides
     private LocalDateTime submittedAt;
 }

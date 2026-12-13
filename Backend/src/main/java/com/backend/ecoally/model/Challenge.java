@@ -52,6 +52,10 @@ public class Challenge {
 
     private String learningTopic;
 
+    // The EcoLens class a PHOTO challenge asks for (e.g. "plant"). EcoLens auto-decides
+    // only for classes it was trained on; null means a teacher reviews every photo.
+    private String expectedCategory;
+
     @Embedded
     private GameConfig gameConfig;
 

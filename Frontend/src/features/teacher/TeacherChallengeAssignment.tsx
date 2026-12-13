@@ -20,7 +20,8 @@ export function TeacherChallengeAssignment({ currentUser, selectedClass }: Teach
     difficulty: "EASY",
     duration: "1",
     points: 50,
-    deadline: ""
+    deadline: "",
+    aiVerifiesPlant: false
   });
   const [editForm, setEditForm] = useState<any>({});
   const [assignedChallenges, setAssignedChallenges] = useState<any[]>([]);
@@ -151,6 +152,8 @@ export function TeacherChallengeAssignment({ currentUser, selectedClass }: Teach
         icon: iconMap[challengeForm.type] ?? "🌍",
         color: colorMap[challengeForm.type] ?? "bg-green-100",
         published: true,
+        // EcoLens only auto-decides plant photos; any other photo challenge goes to teacher review
+        expectedCategory: challengeForm.type === "environmental" && challengeForm.aiVerifiesPlant ? "plant" : undefined,
       });
 
       setAssignedChallenges((prev) => [newChallenge, ...prev]);
@@ -162,7 +165,8 @@ export function TeacherChallengeAssignment({ currentUser, selectedClass }: Teach
         difficulty: "EASY",
         duration: "1",
         points: 50,
-        deadline: ""
+        deadline: "",
+        aiVerifiesPlant: false
       });
       alert(`✅ Challenge "${newChallenge.title}" created and assigned to students!`);
     } catch (err: any) {
@@ -435,6 +439,21 @@ export function TeacherChallengeAssignment({ currentUser, selectedClass }: Teach
                   })}
                 </div>
               </div>
+
+              {selectedChallengeType === "environmental" && (
+                <label className="flex items-start gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={challengeForm.aiVerifiesPlant}
+                    onChange={(e) => setChallengeForm({ ...challengeForm, aiVerifiesPlant: e.target.checked })}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    Students must photograph a plant: let EcoLens approve or reject clear photos automatically.
+                    Unclear photos, and photo challenges without this option, come to you for review.
+                  </span>
+                </label>
+              )}
 
               {/* Predefined Challenges */}
               {selectedChallengeType && (

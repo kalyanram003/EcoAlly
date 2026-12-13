@@ -386,6 +386,15 @@ public class DataSeeder {
                         } else {
                                 System.out.println("[DataSeeder] ⏭ Challenges already exist — skipping");
                         }
+                        // EcoLens is trained only to tell plants from non-plants, so only the
+                        // plant challenges may be auto-decided. Other photo challenges go to a teacher.
+                        challengeRepository.findAll().stream()
+                                        .filter(c -> PLANT_CHALLENGES.contains(c.getTitle())
+                                                        && c.getExpectedCategory() == null)
+                                        .forEach(c -> {
+                                                c.setExpectedCategory("plant");
+                                                challengeRepository.save(c);
+                                        });
 
                 };
         }
@@ -422,6 +431,9 @@ public class DataSeeder {
                 q.setQuestionOrder(order);
                 return q;
         }
+
+        private static final java.util.Set<String> PLANT_CHALLENGES =
+                        java.util.Set.of("Plant a Native Tree", "Eco Garden Spotter");
 
         private Challenge makeChallenge(
                         String title,

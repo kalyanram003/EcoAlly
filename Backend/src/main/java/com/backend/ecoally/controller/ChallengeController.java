@@ -60,6 +60,7 @@ public class ChallengeController {
         challenge.setRequirements(request.getRequirements());
         challenge.setTips(request.getTips());
         challenge.setLearningTopic(request.getLearningTopic());
+        challenge.setExpectedCategory(request.getExpectedCategory());
         challenge.setGameConfig(request.getGameConfig());
         challenge.setPublished(request.isPublished());
         challenge.setCreatedBy(user.getId());
@@ -100,6 +101,10 @@ public class ChallengeController {
             @PathVariable Long id,
             @RequestBody CreateChallengeRequest request,
             @AuthenticationPrincipal User user) {
+        if (request.getExpectedCategory() != null && !request.getExpectedCategory().isBlank()
+                && !request.getExpectedCategory().equals("plant")) {
+            throw AppException.badRequest("expectedCategory must be 'plant' or empty");
+        }
         Challenge challenge = challengeRepository.findById(id)
                 .orElseThrow(() -> AppException.notFound("Challenge not found"));
 
@@ -119,6 +124,8 @@ public class ChallengeController {
             challenge.setType(request.getType());
         if (request.getDuration() != null)
             challenge.setDuration(request.getDuration());
+        if (request.getExpectedCategory() != null)
+            challenge.setExpectedCategory(request.getExpectedCategory().isBlank() ? null : request.getExpectedCategory());
         challenge.setPublished(request.isPublished());
 
         Challenge updated = challengeRepository.save(challenge);

@@ -46,7 +46,8 @@ public class ChallengeSubmissionConsumer {
 
         // Takes seconds; returns null when EcoLens is down (then a teacher reviews)
         MLAnalysisResult ml = ecoLensService.analyzeImage(event.getPrimaryImageUrl(), event.getGeoLat(),
-                event.getGeoLng(), event.getStudentId().toString(), event.getChallengeId().toString());
+                event.getGeoLng(), event.getStudentId().toString(), event.getChallengeId().toString(),
+                event.getExpectedCategory());
 
         submissionService.applyMlResult(event.getSubmissionId(), ml, event.getChallengeBasePoints());
     }

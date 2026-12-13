@@ -183,6 +183,7 @@ export const createChallenge = (data: {
     icon: string;
     color: string;
     published: boolean;
+    expectedCategory?: "plant";
 }) =>
     req<any>('/api/challenges', {
         method: 'POST',

@@ -19,6 +19,8 @@ public class CreateChallengeRequest {
     private List<String> requirements;
     private List<String> tips;
     private String learningTopic;
+    @jakarta.validation.constraints.Pattern(regexp = "plant", message = "expectedCategory must be 'plant' or empty")
+    private String expectedCategory;
     private Challenge.GameConfig gameConfig;
     private boolean published = false;
 }

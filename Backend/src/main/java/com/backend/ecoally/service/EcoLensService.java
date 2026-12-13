@@ -31,7 +31,8 @@ public class EcoLensService {
             Double geoLat,
             Double geoLng,
             String studentId,
-            String challengeId
+            String challengeId,
+            String expectedCategory
     ) {
         try {
             Map<String, Object> requestBody = new HashMap<>();
@@ -40,6 +41,7 @@ public class EcoLensService {
             if (geoLng != null) requestBody.put("geoLng", geoLng);
             if (studentId != null) requestBody.put("studentId", studentId);
             if (challengeId != null) requestBody.put("challengeId", challengeId);
+            if (expectedCategory != null) requestBody.put("expectedCategory", expectedCategory);
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);

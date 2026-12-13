@@ -90,6 +90,24 @@ class ChallengeFlowTest extends IntegrationTest {
     }
 
     @Test
+    void plantChallengeAsksEcoLensToVerifyAPlantOthersDoNot() throws Exception {
+        assertThat(photo.getExpectedCategory()).isEqualTo("plant");
+        submit(TestUsers.student(mvc));
+        assertThat(MlStub.lastRequestBody).contains("\"expectedCategory\":\"plant\"");
+
+        // A photo challenge EcoLens was not trained for: the request carries no category,
+        // so EcoLens leaves the decision to a teacher
+        Challenge water = challenges.findAll().stream()
+                .filter(c -> c.getTitle().equals("Water Body Guardian")).findFirst().orElseThrow();
+        assertThat(water.getExpectedCategory()).isNull();
+        Registered s = TestUsers.student(mvc);
+        mvc.perform(multipart("/api/challenges/" + water.getId() + "/submit")
+                .file(new MockMultipartFile("media", "river.jpg", "image/jpeg", new byte[] {1, 2, 3}))
+                .header("Authorization", s.bearer())).andReturn();
+        assertThat(MlStub.lastRequestBody).doesNotContain("expectedCategory");
+    }
+
+    @Test
     void secondSubmissionWhileActiveIsRejectedBeforeUpload() throws Exception {
         Registered s = TestUsers.student(mvc);
         assertThat(submit(s).getResponse().getStatus()).isEqualTo(201);

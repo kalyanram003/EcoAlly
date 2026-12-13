@@ -117,7 +117,7 @@ class KafkaPipelineTest extends IntegrationTest {
         // At-least-once delivery: the same event arrives again
         ChallengeSubmissionEvent replay = new ChallengeSubmissionEvent(id, s.roleId(), photo.getId(),
                 List.of("https://res.cloudinary.com/demo/tree.jpg"), "https://res.cloudinary.com/demo/tree.jpg",
-                null, null, photo.getPoints(), LocalDateTime.now());
+                null, null, photo.getPoints(), "plant", LocalDateTime.now());
         kafka.send(KafkaConfig.SUBMISSIONS_TOPIC, String.valueOf(s.roleId()), replay).get();
         Thread.sleep(3000);
 

@@ -17,6 +17,7 @@ public final class MlStub {
     private static volatile double multiplier = 1.5;
     private static volatile long delayMs = 0;
     public static final AtomicInteger CALLS = new AtomicInteger();
+    public static volatile String lastRequestBody = "";
 
     static {
         try {
@@ -27,6 +28,7 @@ public final class MlStub {
         SERVER.setExecutor(Executors.newCachedThreadPool());
         SERVER.createContext("/analyze", ex -> {
             CALLS.incrementAndGet();
+            lastRequestBody = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             try {
                 Thread.sleep(delayMs);
             } catch (InterruptedException ignored) {

@@ -91,7 +91,7 @@ public class ChallengeSubmissionService {
             // Returns at once; the consumer calls EcoLens and decides later
             kafka.publishSubmission(new ChallengeSubmissionEvent(saved.getId(), student.getId(),
                             challenge.getId(), mediaUrls, mediaUrls.get(0), geoLat, geoLng,
-                            challenge.getPoints(), LocalDateTime.now()))
+                            challenge.getPoints(), challenge.getExpectedCategory(), LocalDateTime.now()))
                     .whenComplete((ok, err) -> {
                         if (err != null) {
                             log.error("[Kafka] Publish failed for submissionId={}; sending to manual review",
@@ -105,7 +105,7 @@ public class ChallengeSubmissionService {
         if (needsMl) {
             // Called outside any transaction so no DB connection is held while EcoLens works
             MLAnalysisResult ml = ecoLensService.analyzeImage(mediaUrls.get(0), geoLat, geoLng,
-                    student.getId().toString(), challenge.getId().toString());
+                    student.getId().toString(), challenge.getId().toString(), challenge.getExpectedCategory());
             return new Result(applyMlResult(saved.getId(), ml, challenge.getPoints()), false);
         }
         return new Result(saved, false);
