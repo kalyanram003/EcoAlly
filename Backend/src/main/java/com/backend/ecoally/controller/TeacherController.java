@@ -9,6 +9,7 @@ import com.backend.ecoally.model.Teacher;
 import com.backend.ecoally.model.User;
 import com.backend.ecoally.repository.ChallengeRepository;
 import com.backend.ecoally.repository.ChallengeSubmissionRepository;
+import com.backend.ecoally.repository.LearningMaterialRepository;
 import com.backend.ecoally.repository.QuizAttemptRepository;
 import com.backend.ecoally.repository.QuizRepository;
 import com.backend.ecoally.repository.StudentRepository;
@@ -39,6 +40,7 @@ public class TeacherController {
     private final QuizRepository quizRepository;
     private final ChallengeRepository challengeRepository;
     private final TeacherRepository teacherRepository;
+    private final LearningMaterialRepository materialRepository;
 
     @GetMapping("/overview")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getOverview(
@@ -108,6 +110,25 @@ public class TeacherController {
         result.put("recentQuizAttempts", enrichedAttempts);
         result.put("recentChallengeSubmissions", enrichedSubmissions);
         result.put("topPerformers", topPerformers);
+
+        // ── Headline stats for the overview cards ────────────────────────────────
+        java.time.LocalDateTime weekAgo = java.time.LocalDateTime.now().minusDays(7);
+        long approvedThisWeek = submissionRepository
+                .findByStatus(ChallengeSubmission.SubmissionStatus.APPROVED).stream()
+                .filter(s -> s.getCreatedAt() != null && s.getCreatedAt().isAfter(weekAgo))
+                .count();
+        result.put("completedChallenges", approvedThisWeek);
+        // Same progress scale as the Students page: 2000 points = 100%
+        List<Student> everyone = studentRepository.findAll();
+        int averageProgress = everyone.isEmpty() ? 0 : (int) Math.round(everyone.stream()
+                .mapToDouble(s -> Math.min(100.0, s.getPoints() / 2000.0 * 100.0))
+                .average().orElse(0));
+        result.put("averageProgress", averageProgress);
+        java.time.LocalDateTime monthAgo = java.time.LocalDateTime.now().minusDays(30);
+        long materialsShared = materialRepository.findByCreatedByOrderByCreatedAtDesc(user.getId()).stream()
+                .filter(m -> m.getCreatedAt() != null && m.getCreatedAt().isAfter(monthAgo))
+                .count();
+        result.put("materialsShared", materialsShared);
 
         return ResponseEntity.ok(ApiResponse.success(result));
     }

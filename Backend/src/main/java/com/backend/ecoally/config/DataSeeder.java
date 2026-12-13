@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,7 @@ public class DataSeeder {
         private final ChallengeRepository challengeRepository;
 
         @Bean
+        @Order(1)
         public CommandLineRunner seedData() {
                 return args -> {
 

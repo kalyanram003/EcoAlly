@@ -80,6 +80,7 @@ public class LeaderboardController {
                 myRank.put("points", finalCurrentStudentRecord.getPoints());
                 myRank.put("name", currentUser.getFullName());
                 myRank.put("avatarUrl", currentUser.getAvatarUrl());
+                myRank.put("streak", finalCurrentStudentRecord.getCurrentStreak());
                 myRank.put("isCurrentUser", true);
             }
         }
