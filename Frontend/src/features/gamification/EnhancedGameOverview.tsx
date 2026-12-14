@@ -30,7 +30,6 @@ export function EnhancedGameOverview({
   // Mock data for quick overview
   const activeQuests = 3;
   const unlockedItems = 2;
-  const teamRank = 2;
 
   const getStreakEffect = () => {
     if (currentStreak >= 30) return "✨";
@@ -109,17 +108,16 @@ export function EnhancedGameOverview({
           <p className="text-xs text-gray-600">New items unlocked!</p>
         </button>
 
-        {/* Social Card */}
+        {/* Leaderboard Card */}
         <button
           onClick={onOpenSocial}
           className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-left hover:shadow-md transition-all duration-200 group"
         >
           <div className="flex items-center justify-between mb-2">
             <Users className="w-6 h-6 text-green-500" />
-            <span className="text-sm font-medium text-green-600">#{teamRank}</span>
           </div>
-          <h4 className="font-semibold text-sm mb-1">Team Rank</h4>
-          <p className="text-xs text-gray-600">Eco Warriors team</p>
+          <h4 className="font-semibold text-sm mb-1">Leaderboard</h4>
+          <p className="text-xs text-gray-600">See where you rank</p>
         </button>
       </div>
 

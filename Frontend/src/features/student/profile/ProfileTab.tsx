@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Settings, Edit, Share2, Trophy, Target, Calendar, Flame, Award, Star, TrendingUp, Leaf, Bell, Shield, HelpCircle, LogOut, Camera, ChevronRight, BookOpen, Clock, CheckCircle, Lock, Crown, Zap, ShoppingCart, Users, FileText } from "lucide-react";
+import { Settings, Edit, Share2, Trophy, Target, Calendar, Flame, Award, Star, TrendingUp, Leaf, Bell, Shield, HelpCircle, LogOut, Camera, ChevronRight, BookOpen, Clock, CheckCircle, Lock, Crown, Zap, ShoppingCart, FileText } from "lucide-react";
 import { Switch } from "../../../components/ui/switch";
 import { ProfileEditModal } from "./ProfileEditModal";
 import { EditProfilePage } from "./EditProfilePage";
@@ -294,7 +294,6 @@ export function ProfileTab({
     { id: "quests", label: "Quests", icon: Target },
     { id: "streaks", label: "Streaks", icon: Flame },
     { id: "store", label: "Store", icon: ShoppingCart },
-    { id: "social", label: "Social", icon: Users },
     { id: "achievements", label: "Badges", icon: Trophy },
     { id: "settings", label: "Settings", icon: Settings },
   ];

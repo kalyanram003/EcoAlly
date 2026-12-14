@@ -1,6 +1,35 @@
 # EcoAlly 🌍
 
-EcoAlly is an interactive, gamified educational platform aimed at raising environmental awareness among students. By transforming ecological learning into an engaging journey, the application encourages students to learn about and take action on environmental issues, while providing teachers with comprehensive tools to track their students' progress.
+[![CI](https://github.com/kalyanram003/EcoAlly/actions/workflows/ci.yml/badge.svg)](https://github.com/kalyanram003/EcoAlly/actions/workflows/ci.yml)
+
+A gamified environmental-education platform for students and teachers: quizzes, photo challenges
+verified by an ML service (EcoLens), points, streaks, a store and class leaderboards.
+
+**Live demo:** https://eco-ally.vercel.app
+
+| Role | Email | Password |
+|---|---|---|
+| Student | student@gmail.com | Student@123 |
+| Teacher | teacher@gmail.com | teacher@123 |
+
+> The backend and ML service run on Render's free plan and sleep when idle, so the first request can take up to a minute.
+
+![Student home](docs/screenshots/student-home.png)
+
+## ✨ Engineering highlights
+
+All numbers are measured by tests in this repo. Details and how to reproduce: [BENCHMARKS.md](BENCHMARKS.md).
+
+- **Concurrency:** 50 concurrent point awards kept only 4 before the fix; row locks make every one count (Testcontainers + real PostgreSQL).
+- **Security:** anyone could register as admin, and the store trusted prices sent by the client. Fixed with server-side access codes, server-side prices, ownership checks and proper 401/403 responses, each covered by a test.
+- **Performance:** SQL statements per request 567 → 6 on the leaderboard and 2,006 → 2 on the teacher dashboard; teacher dashboard p95 628 → 68 ms. A query-budget test fails if N+1 queries come back.
+- **Async pipeline:** photo submissions go through Kafka (dead-letter topic, idempotent consumer, points paid exactly once). Redis caches the leaderboard with transaction-aware eviction. Both are integration-tested and switched off on the free deployment.
+- **ML:** found a dataset shortcut behind the original model's "100%" accuracy. Retrained with 239 hard negatives and a 0.90 confidence gate: non-plant photos wrongly approved fell from 19 to 1 of 68 on an unseen 116-photo test set.
+- **Tests:** 31 backend integration tests, 24 EcoLens tests, a 60-check API smoke test, and an upgrade test from the previous release's database. CI runs them on every push.
+
+| Teacher review queue (EcoLens score, species, confidence) | Student challenges |
+|---|---|
+| ![Teacher review](docs/screenshots/teacher-review.png) | ![Challenge](docs/screenshots/student-challenges.png) |
 
 ## 🌟 What the Project Does
 
@@ -48,12 +77,16 @@ EcoAlly seeks to instill lifelong sustainable habits and promote environmental s
 
 ## 🏗️ Architecture
 
-```
-React (Vercel) ──JWT──> Spring Boot API (Render) ──> PostgreSQL (Supabase)
-                               │  photo challenge
-                               ├──> Cloudinary (upload)
-                               └──> EcoLens /analyze (Render)
-                                      direct call with timeouts, or via Kafka when enabled
+```mermaid
+flowchart LR
+    U[React + Vite<br/>Vercel] -- JWT --> API[Spring Boot API<br/>Render]
+    API --> DB[(PostgreSQL<br/>Supabase)]
+    API -- photo upload --> C[Cloudinary]
+    API -- direct call with timeouts --> ML[EcoLens FastAPI<br/>MobileNetV2, Render]
+    API -. optional .-> K[[Kafka<br/>challenge-submissions + DLT]]
+    K -.-> ML
+    API -. optional .-> R[(Redis<br/>leaderboard cache)]
+    ML -- plant species --> P[PlantNet API]
 ```
 
 A photo submission is saved as `PROCESSING`. EcoLens returns `AUTO_APPROVED`, `AUTO_REJECTED` or
@@ -98,7 +131,7 @@ Redis, Kafka, and the EcoLens evaluation on photos it never saw in training.
    ```bash
    ./mvnw spring-boot:run
    ```
-   *(The backend typically runs on `http://localhost:8080`)*
+   *(Runs on `http://localhost:8080`, or 9090 with the `prod` profile, which the frontend expects by default)*
 4. Run the tests (needs Docker; they start their own PostgreSQL, Kafka and Redis and never touch your database):
    ```bash
    ./mvnw test
@@ -127,13 +160,12 @@ pytest -q                     # 24 tests
    ```bash
    npm install
    ```
-3. Set your environment variables in `.env` (like the API Base URL for the backend).
+3. Set `VITE_API_URL` in `.env` to the backend URL (default `http://localhost:9090`).
 4. Start the Vite development server:
    ```bash
    npm run dev
    ```
    *(The frontend typically runs on `http://localhost:5173`)*
 
-
-Ref: 
+Ref:
 ![1000126283](https://github.com/user-attachments/assets/1e3b10fd-312f-400c-aec7-3c1b404b281f)

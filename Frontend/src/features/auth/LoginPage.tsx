@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mail, Phone, Lock, Eye, EyeOff, Chrome, ArrowRight, Leaf } from "lucide-react";
+import { Mail, Phone, Lock, Eye, EyeOff, ArrowRight, Leaf } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -84,15 +84,6 @@ export function LoginPage({ onLogin, onShowSignup }: LoginPageProps) {
       password: "",
     });
     setErrors({});
-  };
-
-  const handleSocialLogin = (provider: string) => {
-    // Mock social login - in real app, integrate with OAuth providers
-    console.log(`Logging in with ${provider}`);
-    onLogin({
-      identifier: `user@${provider.toLowerCase()}.com`,
-      password: "social_login"
-    });
   };
 
   // Show role selection step
@@ -242,31 +233,6 @@ export function LoginPage({ onLogin, onShowSignup }: LoginPageProps) {
               </Button>
             </form>
 
-            {/* Divider */}
-            <div className="mt-6 mb-6">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-300" />
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white text-gray-500">Or continue with</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Social Login Options */}
-            <div className="space-y-3">
-              <Button
-                type="button"
-                onClick={() => handleSocialLogin("Google")}
-                variant="outline"
-                className="w-full py-3 border-2 border-gray-200 hover:border-gray-300 rounded-xl"
-              >
-                <Chrome className="w-5 h-5 mr-3 text-red-500" />
-                Continue with Google
-              </Button>
-            </div>
-
             {/* Sign Up Link */}
             <div className="mt-6 text-center">
               <p className="text-sm text-gray-600">
@@ -284,7 +250,10 @@ export function LoginPage({ onLogin, onShowSignup }: LoginPageProps) {
 
           {/* Demo accounts for trying the app */}
           <div className="mt-6 bg-[var(--forest-50)] border border-[var(--sage-300)] rounded-xl p-4 text-gray-800">
-            <h3 className="font-medium mb-3">Demo accounts</h3>
+            <h3 className="font-medium mb-1">Demo accounts</h3>
+            <p className="text-xs text-gray-600 mb-3">
+              The server runs on a free plan and sleeps when idle, so the first sign-in can take up to a minute.
+            </p>
             <div className="bg-white rounded-lg p-3 border border-[var(--sage-300)] text-sm space-y-3 text-gray-700">
               {selectedRole === "teacher" ? (
                 <div>

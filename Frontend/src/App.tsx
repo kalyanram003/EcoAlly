@@ -216,7 +216,7 @@ export default function App() {
   const openQuestSystem = () => { setProfileSection("quests"); setActiveTab("profile"); };
   const openStreakSystem = () => { setProfileSection("streaks"); setActiveTab("profile"); };
   const openVirtualStore = () => { setProfileSection("store"); setActiveTab("profile"); };
-  const openSocialFeatures = () => { setProfileSection("social"); setActiveTab("profile"); };
+  const openSocialFeatures = () => { setActiveTab("ranking"); }; // Social section is mock data, so this card opens the real leaderboard
   const openQRScanner = () => setShowQRScanner(true);
 
   // ── Gamification handlers ─────────────────────────────────────────────────
